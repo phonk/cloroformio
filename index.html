@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v8</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v9</span></span></footer>
 </div>
 
 <script>
@@ -132,8 +132,8 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     [1, 0, 0, 0, 0, 0, .6, 0, .8, 0, 0, 0, 0, 0, .5, 0]
   ];
 
-  let ether = null;
-  let ac = null, mix, master, bed, noiseBuf, crackleBuf, irBuf, lung, lungF, wash, reed, REEDS;
+  let ether = null, deep = null;
+  let ac = null, mix, master, bed, noiseBuf, crackleBuf, irBuf, lung, lungF, wash, reed, REEDS, freezeIn = null;
   let decks = [], cur = 0, curL = 96, curT = 16, trackNo = 0;
   let step = 0, nextTime = 0, baseBpm = 114, t0 = 0, bpmNow = 114;
   let playing = false, worker = null, fallbackTimer = null, silentEl = null;
@@ -159,6 +159,19 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   function makeCrackle(seconds) {
     const b = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() < 0.0005 ? (Math.random() * 2 - 1) : 0;
+    return b;
+  }
+  /* the freeze: a long smooth noise that swells in, holds, and slowly lets go. a slice of the music convolved with it
+     keeps its spectrum and loses its time: the chord stays hanging in the water */
+  function makeFreezeIR(seconds) {
+    const sr = ac.sampleRate, n = Math.floor(sr * seconds), b = ac.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let y = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, env = Math.min(1, t / 0.6) * (t < 3.5 ? 1 : Math.exp(-(t - 3.5) / 1.4));
+        y += 0.35 * ((Math.random() * 2 - 1) - y); d[i] = y * env;
+      }
+    }
     return b;
   }
   function makeImpulse(seconds) {
@@ -708,6 +721,69 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     o.connect(og); og.connect(E.in); nz.connect(bp); bp.connect(ng); ng.connect(E.in);
     o.start(t); o.stop(t + dur + 0.1); nz.start(t, Math.random()); nz.stop(t + dur + 0.1);
   }
+  /* ---------- the deep: beside the radio, a hydrophone dropped over the side. the slow rumble of the water, a current
+     hissing past, and now and then something down there: a sonar ping on the key of the track, a few bubbles rising,
+     a long call from very far away. like the radio, it does not go through the lungs, and it leaves the dub alone */
+  function makeDeep() {
+    const g = v => { const n = ac.createGain(); n.gain.value = v; return n; };
+    const bq = (type, f, q) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+    const lfo = (f, depth, target) => { const o = ac.createOscillator(); o.frequency.value = f; const og = g(depth); o.connect(og); og.connect(target); o.start(); return o; };
+    const D = { in: g(1), g, bq };
+    /* everything heard through water: dull, a little resonant, swaying */
+    const lp = bq('lowpass', 1400, 2.5); lfo(0.037, 500, lp.frequency); lfo(0.13, 150, lp.frequency);
+    D.level = g(0); D.in.connect(lp); lp.connect(D.level); D.level.connect(mix);
+    D.rev = g(0.7); D.level.connect(D.rev); D.rev.connect(wash);
+    /* the rumble and the current */
+    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true; src.start(0, 1.3);
+    const rb = bq('lowpass', 110, 0.7), rg = g(0.5); src.connect(rb); rb.connect(rg); rg.connect(D.in); lfo(0.021, 0.25, rg.gain);
+    const cb = bq('bandpass', 380, 1.5), cg = g(0.05); src.connect(cb); cb.connect(cg); cg.connect(D.in); lfo(0.043, 180, cb.frequency); lfo(0.067, 0.035, cg.gain);
+    return D;
+  }
+  function deepBar(bar, t, barDur) {
+    const D = deep, tr = (decks.find(d => d.track) || {}).track, base = tr ? tr.base : 38;
+    D.level.gain.setTargetAtTime(lerp(0.7, 0.4, ss(0.3, 0.8, x)), t, 3);
+    if (chance(lerp(0.32, 0.14, x))) ping(t + rnd(0, barDur * 0.7), base);
+    if (chance(0.16)) { const n = 2 + Math.floor(RNG() * 7), t1 = t + rnd(0, barDur * 0.6); for (let i = 0; i < n; i++) bubble(t1 + rnd(0, 1.4) * (i / n)); }
+    if (chance(lerp(0.06, 0.02, x))) call(t + rnd(0, barDur * 0.5), base, rnd(4, 9));
+  }
+  /* sonar: a pure tone on the key, falling a little as it fades into the dark */
+  function ping(t, base) {
+    const D = deep, o = ac.createOscillator(), gn = D.g(0), f = mtof(base + pick([36, 43, 48, 48]));
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.96, t + 1.5);
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.06, t + 0.004); gn.gain.setTargetAtTime(0, t + 0.01, 0.4);
+    o.connect(gn); gn.connect(D.in); { const r = D.g(1.2); gn.connect(r); r.connect(wash); } o.start(t); o.stop(t + 3);
+    events.push({ t, kind: 'ping' });
+  }
+  /* a bubble: a sine that leaps up, gone at once */
+  function bubble(t) {
+    const D = deep, o = ac.createOscillator(), gn = D.g(0), f0 = rnd(300, 900);
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * rnd(2, 3.5), t + rnd(0.025, 0.06));
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(rnd(0.02, 0.045), t + 0.003); gn.gain.setTargetAtTime(0, t + 0.015, 0.018);
+    o.connect(gn); gn.connect(D.in); o.start(t); o.stop(t + 0.3);
+  }
+  /* a call from far away: a slow voice gliding between two notes of the key, wavering, half lost in the water */
+  function call(t, base, dur) {
+    const D = deep, o = ac.createOscillator(), o2 = ac.createOscillator(), gn = D.g(0), f = D.bq('bandpass', 600, 3);
+    o.type = 'triangle'; o2.type = 'sine';
+    const a = mtof(base + 12 + pick([0, 7, 12])), b = a * pick([1.335, 1.5, 0.75, 1.122]);
+    for (const os of [o, o2]) { os.frequency.setValueAtTime(a * (os === o2 ? 2.003 : 1), t); os.frequency.exponentialRampToValueAtTime(a * 1.02 * (os === o2 ? 2 : 1), t + dur * 0.3); os.frequency.exponentialRampToValueAtTime(b * (os === o2 ? 2 : 1), t + dur * 0.85); }
+    const vib = ac.createOscillator(), vg = D.g(a * 0.012); vib.frequency.value = rnd(4, 6.5); vib.connect(vg); vg.connect(o.frequency);
+    f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(rnd(700, 1200), t + dur * 0.5); f.frequency.linearRampToValueAtTime(350, t + dur);
+    gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.09, t + dur * 0.35); gn.gain.linearRampToValueAtTime(0.06, t + dur * 0.7); gn.gain.linearRampToValueAtTime(0, t + dur);
+    const g2 = D.g(0.3); o.connect(f); o2.connect(g2); g2.connect(f); f.connect(gn); gn.connect(D.in); { const r = D.g(1.5); gn.connect(r); r.connect(wash); }
+    for (const os of [o, o2, vib]) { os.start(t); os.stop(t + dur + 0.2); }
+  }
+  /* now and then the music is caught: a fifth of a second of it frozen into a held cloud, every few minutes, the same
+     moment for everyone */
+  function freezeAt(bar) {
+    const h = (mix32(mix32(K, 8181), bar) >>> 0) / 4294967296, h2 = (mix32(mix32(K, 8282), bar) >>> 0) / 4294967296;
+    if (bar < 6 || h > 0.05 + 0.03 * x) return -1;
+    return [0, 4, 8, 8, 12][Math.floor(h2 * 5)];
+  }
+  function freeze(t) {
+    const g = freezeIn.gain; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + 0.03); g.setValueAtTime(1, t + 0.18); g.linearRampToValueAtTime(0, t + 0.22);
+    events.push({ t, kind: 'freeze' });
+  }
   function hiccupAt(bar) {
     const g = (mix32(mix32(K, 4444), bar >> 2) >>> 0) / 4294967296, h = (mix32(mix32(K, 4545), bar) >>> 0) / 4294967296;
     if (bar < 4 || g > 0.1 + 0.12 * x || h > 0.8) return 0;
@@ -730,7 +806,9 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       if (held && step >= held.to) held = null;
       if (s === 0 && !held) { const b = breathAt(bar); if (b) { held = { to: step + b.len, at: nextTime + b.len * sd, big: true }; inhale(at, held.at, b.depth); } }
       if (s === 0 && ether) withRng(stream(mix32(mix32(K, 6060), bar)), () => etherBar(bar, at, sd * 16));
+      if (s === 0 && deep) withRng(stream(mix32(mix32(K, 7070), bar)), () => deepBar(bar, at, sd * 16));
       if (!held && s === 16 - hiccupAt(bar)) { const n = 16 - s; held = { to: step + n, at: nextTime + n * sd }; hiccup(held.at); }
+      if (!held && freezeIn && s === freezeAt(bar)) freeze(at);
       inHold = !!(held && held.big);
       /* while the music holds its breath, what it should play waits, and goes all at once when it lets go */
       if (held) at = Math.max(at, held.at) + (held.big ? 0.035 : 0.018) * ((step * 7919 % 97) / 97);
@@ -835,6 +913,11 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     /* the lungs: everything the decks play passes here. a breath closes them, holds, and throws them open */
     lung = ac.createGain(); lungF = ac.createBiquadFilter(); lungF.type = 'lowpass'; lungF.frequency.value = 18000; lungF.Q.value = 0.5;
     lung.connect(lungF); lungF.connect(mix);
+    { freezeIn = ac.createGain(); freezeIn.gain.value = 0; const cv = ac.createConvolver(); cv.normalize = false; cv.buffer = makeFreezeIR(9);
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.4;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+      const out = ac.createGain(); out.gain.value = 0.025;
+      lungF.connect(freezeIn); freezeIn.connect(hp); hp.connect(cv); cv.connect(lp); lp.connect(out); out.connect(mix); freezeIn.wet = out; }
     wash = ac.createConvolver(); wash.buffer = makeImpulse(4); { const wg = ac.createGain(); wg.gain.value = 0.5; wash.connect(wg); wg.connect(mix); }
     /* master tape: wow and flutter, saturation, a duller top, a little head bump */
     const td = ac.createDelay(0.2); td.delayTime.value = 0.03;
@@ -857,7 +940,8 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     if (window.__tapInto) window.__tapInto(ac, master);
 
     bed = ac.createGain(); bed.connect(lung);
-    ether = makeEther();
+    freezeIn.wet.connect(wash);
+    ether = makeEther(); deep = makeDeep();
     const src = (buf, off) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, off); return s; };
     const flt = (type, f) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; return n; };
     const lvl = v => { const n = ac.createGain(); n.gain.value = v; return n; };
@@ -968,44 +1052,47 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm2(vec3 p){ return 0.6 * vn(p) + 0.4 * vn(p * 2.03 + 3.1); }
 float fbm3(vec3 p){ return 0.5 * vn(p) + 0.3 * vn(p * 2.03 + 3.1) + 0.2 * vn(p * 4.07 + 7.3); }
-/* a lattice without end: beams along the three axes, some lines missing, a coarser frame around them */
-float bx(vec2 p, float b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
-float beams(vec3 p, float c, float th, float keep, float seed){
-  vec3 q = mod(p, c) - 0.5 * c, id = floor(p / c);
-  float big = 0.5 * c - max(max(abs(q.x), abs(q.y)), abs(q.z)) + 0.05 * c, d = 1e3;
-  if (h3(vec3(id.xy, seed)) < keep) d = min(d, bx(q.xy, th));
-  if (h3(vec3(id.yz, seed + 7.0)) < keep) d = min(d, bx(q.yz, th));
-  if (h3(vec3(id.zx, seed + 13.0)) < keep) d = min(d, bx(q.zx, th));
-  return min(d, max(big, 0.05)); }
-float map(vec3 p){ return min(beams(p, 4.0, 0.06 + 0.04 * K, 0.55, 1.0), beams(p + 6.0, 12.0, 0.35 + 0.1 * K * (1.0 - V), 0.7, 3.0)); }
-vec3 nrm(vec3 p){ vec2 e = vec2(0.02, 0.0); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+/* the sea floor: long dunes, ripples combed by the current, and the light from far above falling on them */
+float hgt(vec2 p){
+  float d = 1.6 * sin(p.x * 0.11 + 0.6 * sin(p.y * 0.07)) * sin(p.y * 0.05 + 1.3) + 1.2 * (fbm2(vec3(p * 0.06, 1.0)) - 0.5) * 2.0;
+  float r = 0.07 * sin(dot(p, vec2(1.9, 0.7)) + 1.5 * vn(vec3(p * 0.3, 2.0)) * 3.0);
+  return d + r * (0.6 + 0.4 * K); }
+float caus(vec2 p, float t){
+  vec2 q = p * 0.35; float c = 0.0;
+  for (int i = 0; i < 3; i++) { q += 0.6 * sin(q.yx * 1.7 + t * (0.3 + 0.1 * float(i))); c += abs(sin(q.x + q.y)) ; q *= 1.6; }
+  return pow(1.0 - c / 3.0, 5.0) * 6.0; }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5 * R) / R.y;
   uv.x += H2 * 0.04 * sign(sin(uv.y * 30.0 + T * 40.0));
-  /* we float through an endless lattice, our own lamp lighting the beams */
-  vec3 ro = vec3(1.2 * sin(T * 0.031), 1.2 * sin(T * 0.023), Z * 3.0);
+  /* we drift low over the floor, the current carrying us, looking a little down and slowly around */
+  vec3 ro = vec3(6.0 * sin(T * 0.013), 2.0 + 0.6 * sin(T * 0.029), Z * 2.0);
+  ro.y += hgt(ro.xz);
   vec3 rd = normalize(vec3(uv * (0.9 + 1.1 * V), 1.0));
-  rd.xy *= rot(T * 0.02 + 0.5 * sin(T * 0.011));
-  rd.xz *= rot(0.9 * sin(T * 0.017) + 0.3 * sin(T * 0.041)); rd.yz *= rot(0.45 * sin(T * 0.013 + 1.0));
-  float t = 0.02; int it = 0; bool hit = false;
-  for (int i = 0; i < 110; i++) { float d = map(ro + rd * t); if (d < 0.002 * t) { hit = true; break; } t += d * 0.8; it = i; if (t > 50.0) break; }
-  vec3 col = vec3(0.0);
+  rd.xy *= rot(0.08 * sin(T * 0.011));
+  rd.yz *= rot(0.42 + 0.12 * sin(T * 0.019)); rd.xz *= rot(0.6 * sin(T * 0.009) + 0.2 * sin(T * 0.031));
+  float t = 0.1; bool hit = false;
+  for (int i = 0; i < 90; i++) { vec3 p = ro + rd * t; float d = p.y - hgt(p.xz); if (d < 0.004 * t) { hit = true; break; } t += d * 0.6; if (t > 60.0) break; }
+  /* the water itself: almost black, warming toward the 808 red where the light comes from */
+  vec3 deepC = pal(0.02 + X * 0.1) * 0.1, hiC = pal(0.4 + X * 0.15);
+  vec3 col = deepC * (0.4 + 0.8 * max(rd.y + 0.3, 0.0));
   if (hit) {
-    vec3 p = ro + rd * t, n = nrm(p);
-    float dif = max(dot(n, -rd), 0.0), rimL = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
-    float ao = 1.0 - float(it) / 110.0;
-    /* each face its own tone of the 808, lit by our lamp */
-    vec3 an = abs(n), cell = floor(p / 4.0);
-    float face = an.x > 0.5 ? 0.0 : an.y > 0.5 ? 0.33 : 0.66;
-    vec3 base = pal(face * 0.5 + 0.25 * h3(cell) + X * 0.2 + T * 0.003) * 0.55;
-    /* pulses of light run along the beams, quicker when the music pushes */
-    float along = an.x > 0.5 ? p.y + p.z : an.y > 0.5 ? p.x + p.z : p.x + p.y;
-    float pulse = pow(0.5 + 0.5 * sin(along * 0.4 - T * (0.6 + 1.5 * K) + 6.28 * h3(cell + 3.0)), 24.0);
-    vec3 glow = pal(0.1 + 0.3 * h3(cell + 9.0)) * pulse * (0.8 + 2.0 * K + 1.5 * B);
-    float spec = pow(max(dot(reflect(rd, n), -rd), 0.0), 30.0) * 0.4;
-    col = base * (0.06 + 1.2 * dif) * ao + base * rimL * 0.6 + vec3(1.0, 0.9, 0.7) * spec + glow;
-    col *= exp(-t * 0.045);
+    vec3 p = ro + rd * t; vec2 e = vec2(0.05, 0.0);
+    vec3 n = normalize(vec3(hgt(p.xz - e.xy) - hgt(p.xz + e.xy), 2.0 * e.x, hgt(p.xz - e.yx) - hgt(p.xz + e.yx)));
+    float sun = max(dot(n, normalize(vec3(0.3, 1.0, 0.2))), 0.0);
+    float c = caus(p.xz, T) * (0.6 + 1.6 * K + 1.2 * B);
+    vec3 sand = pal(0.0 + 0.25 * fbm2(vec3(p.xz * 0.05, 4.0)) + X * 0.2) * 0.38;
+    vec3 lit = sand * (0.12 + 0.9 * sun) + hiC * c * sun * 0.6;
+    col = mix(col, lit, exp(-t * 0.045));
   }
+  /* shafts of light from the surface, swaying */
+  float sh = 0.0; for (int k = 0; k < 3; k++) { float fk = float(k); sh += pow(0.5 + 0.5 * sin(uv.x * (5.0 + 2.0 * fk) + uv.y * (1.5 - fk) + T * (0.05 + 0.03 * fk) + fk * 2.0), 8.0); }
+  col += hiC * sh * 0.09 * smoothstep(-0.3, 0.6, uv.y) * (0.6 + 0.8 * B + 0.5 * S);
+  /* marine snow: motes at three depths, sinking, sliding past as we drift */
+  for (int k = 0; k < 3; k++) { float fk = float(k), sc = 9.0 + 9.0 * fk;
+    vec2 q = uv * sc + vec2(T * 0.05 * (1.0 + fk) + Z * (0.3 + 0.4 * fk), T * 0.08 + fk * 7.0), id = floor(q), f = fract(q) - 0.5;
+    float h = h3(vec3(id, fk)); vec2 o = vec2(h3(vec3(id, fk + 3.0)), h3(vec3(id, fk + 5.0))) - 0.5;
+    float m = smoothstep(0.08, 0.0, length(f - 0.7 * o)) * step(0.55, h);
+    col += pal(0.6 + 0.3 * h) * m * (0.25 - 0.06 * fk) * (0.7 + 1.5 * K * step(0.9, h)); }
   col *= 1.0 + 2.0 * W2;
   col = col / (1.0 + col); col = pow(col, vec3(0.9));
   float n2 = fract(sin(dot(gl_FragCoord.xy + fract(T) * 100.0, vec2(12.9898, 78.233))) * 43758.5453);
@@ -1139,6 +1226,8 @@ void main(){
         if (e.kind === 'kick') kickP = Math.max(kickP, e.lv);
         else if (e.kind === 'pulse') snareP = Math.max(snareP, e.vel);
         else if (e.kind === 'stab') stabG = Math.min(1, stabG + 0.5 * e.vel);
+        else if (e.kind === 'ping') stabG = Math.min(1, stabG + 0.25);
+        else if (e.kind === 'freeze') { stabG = 1; bloom = Math.max(bloom, 1.1); }
         else if (e.kind === 'inhale') revT = 1;
         else if (e.kind === 'breath') { revT = 0; stabG = 1; snareP = 1; bloom = 1.25; warp = 1; OBJ = OBJ.filter(o => o.t === 'gal'); }
         else if (e.kind === 'hiccup') { hic = 1; if (SHIP) comet(); if (glyphs.length < 12) for (let k = 0, n = 1 + Math.floor(Math.random() * 2); k < n; k++) glyphs.push({ x: 0.1 + 0.8 * Math.random(), y: 0.15 + 0.6 * Math.random(), a: glyphOf(), b: glyphOf(), born: clock, sz: 14 + 22 * Math.random(), col: Math.floor(Math.random() * 4) }); }

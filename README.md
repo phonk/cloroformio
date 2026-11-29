@@ -16,9 +16,11 @@ At low tide there is only a harmonium: two reeds a few cents apart, breathing on
 
 Now and then the music holds its breath: it closes, hangs in the dark for a few seconds, and lets everything go at once in a wash of bright air. Sometimes it stumbles instead, the last notes of a bar landing together on the next downbeat while the echoes sag. Underneath it all a shortwave receiver is left on between stations: a floor of noise, drifting whistles, a telegram in morse, a voice too far away to understand.
 
+The deep is under it too: a hydrophone dropped over the side, the slow rumble of the water and a current hissing past, sonar pings on the key of the track, bubbles rising, now and then a long call from very far away. And every few minutes the music is caught: a fifth of a second of it frozen into a cloud that hangs in the water and slowly lets go.
+
 ## Look
 
-You are inside it. A lattice that never ends: beams along the three axes, some lines missing, a coarser frame around them, lit only by your own lamp. You float through it, the view slowly turning; pulses of light run along the beams, quicker when the kick pushes; when the music holds its breath the frame thins and the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
+You are under water. You drift low over a sea floor of long dunes and ripples combed by the current, the light from far above falling on them in moving caustics, shafts of it swaying down, motes of marine snow sinking past at three depths. The kick and the chords make the caustics flare; when the music holds its breath the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
 
 ## Sibling of
 
