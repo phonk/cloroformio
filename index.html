@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v4</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v5</span></span></footer>
 </div>
 
 <script>
@@ -372,7 +372,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
         /* the registration changes every sixteen bars: which stops are drawn, and how far */
         const reg = tr.regs[Math.floor(rb / 16) % tr.regs.length];
         if (reg !== this.reg) { this.reg = reg; this.voices.forEach(v => { v.stops[0].gain.setTargetAtTime(reg[0] * (v.mel ? 0 : 0.5), t, 3); v.stops[1].gain.setTargetAtTime(reg[1] * 0.28, t, 3); }); }
-        this.padOut.gain.setTargetAtTime(lerp(0.75, 1.15, ss(0.3, 0.9, x)), t, 2);
+        this.padOut.gain.setTargetAtTime(lerp(0.45, 0.6, ss(0.3, 0.9, x)), t, 2);
         this.windOut.gain.setTargetAtTime(lerp(1.6, 0.6, ss(0.3, 0.9, x)), t, 2);
         this.subBase = 0.1 * (1 - 0.85 * ss(0.4, 0.8, x)); this.subGain.gain.setTargetAtTime(this.subBase, t + 0.3, 1);
         this.subBus.gain.setTargetAtTime(0.5 * tr.subLevel, t, 1);
