@@ -18,7 +18,7 @@ Now and then the music holds its breath: it closes, hangs in the dark for a few 
 
 ## Look
 
-You are inside it. A labyrinth that never ends, the two interlocking halves of a gyroid, its walls lit only by your own lamp, veins of light running through them. You drift down its channels; the kick thickens the walls and makes the veins flare, the chords light them; when the music holds its breath the walls thin away and the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
+You are inside it. A lattice that never ends: beams along the three axes, some lines missing, a coarser frame around them, lit only by your own lamp. You float through it, the view slowly turning; pulses of light run along the beams, quicker when the kick pushes; when the music holds its breath the frame thins and the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
 
 ## Sibling of
 

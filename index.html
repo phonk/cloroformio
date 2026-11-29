@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v7</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v8</span></span></footer>
 </div>
 
 <script>
@@ -968,34 +968,42 @@ float vn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm2(vec3 p){ return 0.6 * vn(p) + 0.4 * vn(p * 2.03 + 3.1); }
 float fbm3(vec3 p){ return 0.5 * vn(p) + 0.3 * vn(p * 2.03 + 3.1) + 0.2 * vn(p * 4.07 + 7.3); }
-/* the walls are flesh more than stone: lumpy, swelling slowly, breathing with the kick */
-float map(vec3 p){ float bump = (fbm2(p * 1.3 + vec3(0.0, 0.0, T * 0.05)) - 0.5) * (0.35 + 0.15 * K); p /= 2.4; vec3 q = p + 0.15 * sin(p.yzx * 0.45 + T * 0.04); return (abs(gyr(q)) - (0.14 + 0.06 * K) * (1.0 - 0.7 * V)) * 0.5 * 2.4 + bump * 0.5; }
+/* a lattice without end: beams along the three axes, some lines missing, a coarser frame around them */
+float bx(vec2 p, float b){ vec2 d = abs(p) - b; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0); }
+float beams(vec3 p, float c, float th, float keep, float seed){
+  vec3 q = mod(p, c) - 0.5 * c, id = floor(p / c);
+  float big = 0.5 * c - max(max(abs(q.x), abs(q.y)), abs(q.z)) + 0.05 * c, d = 1e3;
+  if (h3(vec3(id.xy, seed)) < keep) d = min(d, bx(q.xy, th));
+  if (h3(vec3(id.yz, seed + 7.0)) < keep) d = min(d, bx(q.yz, th));
+  if (h3(vec3(id.zx, seed + 13.0)) < keep) d = min(d, bx(q.zx, th));
+  return min(d, max(big, 0.05)); }
+float map(vec3 p){ return min(beams(p, 4.0, 0.06 + 0.04 * K, 0.55, 1.0), beams(p + 6.0, 12.0, 0.35 + 0.1 * K * (1.0 - V), 0.7, 3.0)); }
 vec3 nrm(vec3 p){ vec2 e = vec2(0.02, 0.0); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5 * R) / R.y;
   uv.x += H2 * 0.04 * sign(sin(uv.y * 30.0 + T * 40.0));
-  /* we drift down the channels of an endless labyrinth, our own lamp lighting the walls */
-  vec3 ro = vec3(3.77 + 0.25 * sin(T * 0.031), 0.25 * sin(T * 0.023), Z * 2.4);
+  /* we float through an endless lattice, our own lamp lighting the beams */
+  vec3 ro = vec3(1.2 * sin(T * 0.031), 1.2 * sin(T * 0.023), Z * 3.0);
   vec3 rd = normalize(vec3(uv * (0.9 + 1.1 * V), 1.0));
   rd.xy *= rot(T * 0.02 + 0.5 * sin(T * 0.011));
-  rd.xz *= rot(0.1 * sin(T * 0.017)); rd.yz *= rot(0.08 * sin(T * 0.013));
+  rd.xz *= rot(0.9 * sin(T * 0.017) + 0.3 * sin(T * 0.041)); rd.yz *= rot(0.45 * sin(T * 0.013 + 1.0));
   float t = 0.02; int it = 0; bool hit = false;
-  for (int i = 0; i < 110; i++) { float d = map(ro + rd * t); if (d < 0.002 * t) { hit = true; break; } t += d * 0.8; it = i; if (t > 70.0) break; }
+  for (int i = 0; i < 110; i++) { float d = map(ro + rd * t); if (d < 0.002 * t) { hit = true; break; } t += d * 0.8; it = i; if (t > 50.0) break; }
   vec3 col = vec3(0.0);
   if (hit) {
     vec3 p = ro + rd * t, n = nrm(p);
     float dif = max(dot(n, -rd), 0.0), rimL = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
     float ao = 1.0 - float(it) / 110.0;
-    /* the skin: mottled, with darker pores, the colour wandering through the 808 */
-    float m = fbm3(p * 0.9), pores = smoothstep(0.62, 0.78, fbm3(p * 3.7 + 11.0));
-    vec3 base = mix(vec3(0.3, 0.025, 0.02), pal(p.z * 0.015 + 0.35 * m + X * 0.2), clamp(0.25 + 0.9 * m - 0.5 * pores, 0.0, 1.0));
-    /* veins of light that branch and wander, where a second, finer labyrinth crosses the skin */
-    float v = abs(gyr(p * 1.4 + 1.6 * vec3(m, fbm2(p * 0.7 + 5.0), m) + vec3(0.0, 0.0, T * 0.15)));
-    vec3 vein = pal(p.z * 0.015 + 0.5) * smoothstep(0.1, 0.0, v) * (0.5 + 1.6 * K + 1.2 * B);
-    /* wet: a soft highlight from our own lamp, and light glowing through the thin parts */
-    float spec = pow(max(dot(reflect(rd, n), -rd), 0.0), 24.0) * (0.35 + 0.4 * m);
-    vec3 sss = pal(p.z * 0.015 + 0.15) * pow(1.0 - dif, 2.0) * 0.35;
-    col = base * (0.08 + 1.25 * dif * dif) * ao + base * rimL * 0.35 + sss * ao + vec3(1.0, 0.9, 0.75) * spec + vein * 1.3;
+    /* each face its own tone of the 808, lit by our lamp */
+    vec3 an = abs(n), cell = floor(p / 4.0);
+    float face = an.x > 0.5 ? 0.0 : an.y > 0.5 ? 0.33 : 0.66;
+    vec3 base = pal(face * 0.5 + 0.25 * h3(cell) + X * 0.2 + T * 0.003) * 0.55;
+    /* pulses of light run along the beams, quicker when the music pushes */
+    float along = an.x > 0.5 ? p.y + p.z : an.y > 0.5 ? p.x + p.z : p.x + p.y;
+    float pulse = pow(0.5 + 0.5 * sin(along * 0.4 - T * (0.6 + 1.5 * K) + 6.28 * h3(cell + 3.0)), 24.0);
+    vec3 glow = pal(0.1 + 0.3 * h3(cell + 9.0)) * pulse * (0.8 + 2.0 * K + 1.5 * B);
+    float spec = pow(max(dot(reflect(rd, n), -rd), 0.0), 30.0) * 0.4;
+    col = base * (0.06 + 1.2 * dif) * ao + base * rimL * 0.6 + vec3(1.0, 0.9, 0.7) * spec + glow;
     col *= exp(-t * 0.045);
   }
   col *= 1.0 + 2.0 * W2;
