@@ -12,7 +12,7 @@ A radio with one programme: a sleepy dub of reeds and slow beats that now and th
 
 Tap the page to tune in, tap again to tune out. Under *sound* there are volume and three bands, remembered on your device.
 
-All of it is heard under water: a low-pass the pressure moves slowly up and down, a flanger that makes everything liquid, deeper at low tide and nearer the surface as the tide rises; the radio and the deep stay outside it, as if heard from the boat.
+All of it is heard under water: a low-pass the pressure moves slowly up and down, a flanger that makes everything liquid, deeper at low tide and nearer the surface as the tide rises; the radio and the deep stay outside it, as if heard from the boat. The flanger is in stereo, the two sides swaying in opposite phase, so the water is wide; when the music breathes out it opens wider still, and closes again slowly.
 
 At low tide there is only a harmonium: two reeds a few cents apart, breathing on a bellows, its stops drawn in and out, its chords moving slowly, and under it a slow dub bass line, long notes sliding into each other with rests between them. As the tide rises a lazy beat comes in, a soft boom, a dusty snare thrown into the echo, hats dragging behind, and the reeds turn into dub chords lost in the delay. Each track gives the harmonium its own colour, a vowel each voice sings differently, a resonance sweeping on its own clock, or thin and all edge; and as the tide rises the held chord breaks into grains, each voice only sounding in fragments, fewer and fewer.
 

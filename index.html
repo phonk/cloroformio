@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v12</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v13</span></span></footer>
 </div>
 
 <script>
@@ -132,7 +132,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     [1, 0, 0, 0, 0, 0, .6, 0, .8, 0, 0, 0, 0, 0, .5, 0]
   ];
 
-  let ether = null, deep = null, waterF = null;
+  let ether = null, deep = null, waterF = null, waterRoom = null;
   let ac = null, mix, master, bed, noiseBuf, crackleBuf, irBuf, lung, lungF, wash, reed, REEDS, freezeIn = null;
   let decks = [], cur = 0, curL = 96, curT = 16, trackNo = 0;
   let step = 0, nextTime = 0, baseBpm = 114, t0 = 0, bpmNow = 114;
@@ -660,15 +660,15 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     f.cancelScheduledValues(t); f.setValueAtTime(f.value, t); f.setTargetAtTime(350, t, 0.06);
     /* breathing out: the lungs thrown open, a wash of bright air, and the chord that was held lit up an octave higher */
     g.setTargetAtTime(1, out, 0.02); f.setTargetAtTime(18000, out, 0.05);
-    const air = 1.4 + 0.8 * depth, end = out + air;
+    const air = 2.6 + 1.6 * depth, end = out + air;
     const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 600; hp.Q.value = 0.5;
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.setValueAtTime(9000, out); lp.frequency.setTargetAtTime(3500, out + 0.2, air * 0.6);
     const gn = ac.createGain(); gn.gain.setValueAtTime(0, out); gn.gain.linearRampToValueAtTime(0.32 * depth, out + 0.06);
-    gn.gain.setTargetAtTime(0.2 * depth, out + 0.1, air * 0.5); gn.gain.setTargetAtTime(0, end, 0.18);
-    src.connect(hp); hp.connect(lp); lp.connect(gn); gn.connect(mix); { const ws = ac.createGain(); ws.gain.value = 0.6; gn.connect(ws); ws.connect(wash); }
+    gn.gain.setTargetAtTime(0.16 * depth, out + 0.1, air * 0.35); gn.gain.setTargetAtTime(0, out + air * 0.6, air * 0.3);
+    src.connect(hp); hp.connect(lp); lp.connect(gn); gn.connect(mix); { const ws = ac.createGain(); ws.gain.value = 0.75; gn.connect(ws); ws.connect(wash); }
     src.start(out, Math.random() * 1.5); src.stop(end + 1.5);
-    const d = decks[cur], cg = ac.createGain(); cg.gain.setValueAtTime(0, out); cg.gain.linearRampToValueAtTime(0.12 * depth, out + 0.05); cg.gain.setTargetAtTime(0, out + 0.15, air * 0.45);
+    const d = decks[cur], cg = ac.createGain(); cg.gain.setValueAtTime(0, out); cg.gain.linearRampToValueAtTime(0.12 * depth, out + 0.05); cg.gain.setTargetAtTime(0, out + 0.15, air * 0.4);
     const cbp = ac.createBiquadFilter(); cbp.type = 'bandpass'; cbp.frequency.value = 1800; cbp.Q.value = 0.4; cg.connect(cbp); cbp.connect(mix); cbp.connect(wash);
     if (d && d.voices) d.voices.forEach(v => [12, 24].forEach(o => { const os = ac.createOscillator(); os.type = 'sawtooth'; os.frequency.value = mtof(v.n + o); os.detune.value = (Math.random() - 0.5) * 14; os.connect(cg); os.start(out); os.stop(end + 2); }));
     events.push({ t: out, kind: 'breath', depth });
@@ -964,10 +964,16 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; wf.Q.value = 3.2;
     { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.031; og.gain.value = 380; o.connect(og); og.connect(wf.frequency); o.start(); }
     { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.11; og.gain.value = 120; o.connect(og); og.connect(wf.frequency); o.start(); }
-    const fl = ac.createDelay(0.05); fl.delayTime.value = 0.006; { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.09; og.gain.value = 0.004; o.connect(og); og.connect(fl.delayTime); o.start(); }
-    const flg = ac.createGain(); flg.gain.value = 0.55; const flfb = ac.createGain(); flfb.gain.value = 0.45; fl.connect(flfb); flfb.connect(fl);
+    /* the flanger is in stereo: left and right sway in opposite phase, so the water is wide even when nothing breathes */
     const wgain = ac.createGain(); wgain.gain.value = 1.15;
-    lung.connect(lungF); lungF.connect(wf); wf.connect(wgain); wgain.connect(mix); wf.connect(fl); fl.connect(flg); flg.connect(mix);
+    lung.connect(lungF); lungF.connect(wf); wf.connect(wgain); wgain.connect(mix);
+    { const mg = ac.createChannelMerger(2), lfo = ac.createOscillator(); lfo.frequency.value = 0.09; lfo.start();
+      [1, -1].forEach((sgn, ch) => { const fl = ac.createDelay(0.05); fl.delayTime.value = 0.007 + 0.003 * ch;
+        const og = ac.createGain(); og.gain.value = 0.004 * sgn; lfo.connect(og); og.connect(fl.delayTime);
+        const fb = ac.createGain(); fb.gain.value = 0.45; fl.connect(fb); fb.connect(fl);
+        const fg = ac.createGain(); fg.gain.value = 0.32; wf.connect(fl); fl.connect(fg); fg.connect(mg, 0, ch); });
+      mg.connect(mix); }
+    { const rs = ac.createGain(); rs.gain.value = 0.14; wf.connect(rs); waterRoom = rs; }
     waterF = wf;
     { freezeIn = ac.createGain(); freezeIn.gain.value = 0; const cv = ac.createConvolver(); cv.normalize = false; cv.buffer = makeFreezeIR(9);
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.4;
@@ -996,7 +1002,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     if (window.__tapInto) window.__tapInto(ac, master);
 
     bed = ac.createGain(); bed.connect(lung);
-    freezeIn.wet.connect(wash);
+    freezeIn.wet.connect(wash); if (waterRoom) waterRoom.connect(wash);
     ether = makeEther(); deep = makeDeep();
     const src = (buf, off) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, off); return s; };
     const flt = (type, f) => { const n = ac.createBiquadFilter(); n.type = type; n.frequency.value = f; return n; };
