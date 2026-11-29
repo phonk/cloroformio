@@ -68,7 +68,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   <header>
     <div class="titleblock">
       <h1>cloroformio</h1>
-      <span class="tag">a submerged breathing dub</span>
+      <span class="tag">a slow breathing lo-fi dub</span>
     </div>
     <div class="side">
       <span id="clock">00:00</span>
@@ -84,7 +84,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   <div class="cap">
     <span id="nowA" hidden>f min</span>
     <span id="nowB" hidden>track 1, bar 1 of 96 at 58 bpm</span>
-    <p class="hint" id="hint">Always on air. Tides rise from the deep, sonar and bubbles, into a submerged dub and fall back. Now and then it holds its breath. Everything is generated in real time. Everything is in sync worldwide, even when offline.</p>
+    <p class="hint" id="hint">Always on air. Tides rise from a breathing harmonium into a slow, sleepy dub and fall back. Now and then it holds its breath. Everything is generated in real time. Everything is in sync worldwide, even when offline.</p>
   </div>
 
   <div class="soundrow"><button type="button" id="soundBtn" aria-expanded="false" aria-controls="sound">sound</button></div>
@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v8</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v7</span></span></footer>
 </div>
 
 <script>
@@ -132,7 +132,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     [1, 0, 0, 0, 0, 0, .6, 0, .8, 0, 0, 0, 0, 0, .5, 0]
   ];
 
-  let ether = null, waterF = null;
+  let ether = null;
   let ac = null, mix, master, bed, noiseBuf, crackleBuf, irBuf, lung, lungF, wash, reed, REEDS;
   let decks = [], cur = 0, curL = 96, curT = 16, trackNo = 0;
   let step = 0, nextTime = 0, baseBpm = 114, t0 = 0, bpmNow = 114;
@@ -372,7 +372,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
         /* the registration changes every sixteen bars: which stops are drawn, and how far */
         const reg = tr.regs[Math.floor(rb / 16) % tr.regs.length];
         if (reg !== this.reg) { this.reg = reg; this.voices.forEach(v => { v.stops[0].gain.setTargetAtTime(reg[0] * (v.mel ? 0 : 0.5), t, 3); v.stops[1].gain.setTargetAtTime(reg[1] * 0.28, t, 3); }); }
-        this.padOut.gain.setTargetAtTime(lerp(0.4, 0.25, ss(0.3, 0.9, x)), t, 2);
+        this.padOut.gain.setTargetAtTime(lerp(0.45, 0.6, ss(0.3, 0.9, x)), t, 2);
         this.windOut.gain.setTargetAtTime(lerp(1.6, 0.6, ss(0.3, 0.9, x)), t, 2);
         this.subBase = 0.1 * (1 - 0.85 * ss(0.4, 0.8, x)); this.subGain.gain.setTargetAtTime(this.subBase, t + 0.3, 1);
         this.subBus.gain.setTargetAtTime(0.5 * tr.subLevel, t, 1);
@@ -388,45 +388,23 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       if (s === 0) this.settle(bar, t, sd);
       const low = bar >= this.kickFrom && bar < this.kickUntil && !tr.breaks.has(rb);
       const hx = ss(0.45, 0.75, x), bx = ss(0.35, 0.65, x), px = 1 - ss(0.4, 0.62, x);
-      /* low tide: no beat, only the deep: the sub pulsing, the pings of something searching, bubbles.
-         as it rises: a kick far below, on every beat, a muffled hat on the off, rim clicks like metal under water,
-         and the chords, dark, thrown into a long echo */
+      /* low tide: the sub barely pulses. high tide: a heart, soft, lub and dub on each half bar */
       if (!inHold && low && px > 0.02 && s % 2 === 0) { const v = tr.subPat[((rb % 2) * 16 + s) / 2]; if (v > 0) this.pulse(t, v * px, tr); }
-      const dx = ss(0.35, 0.6, x);
-      if (!inHold && low && dx > 0.02 && s % 4 === 0) this.boom(t, dx);
-      if (low && dx > 0.02 && s % 4 === 2 && !tr.hatsOff.has(Math.floor(rb / 8))) this.hat(t, tr.hatLevel * 1.4 * dx, tr.hatDecay * 2.5, tr.hatTone);
-      if (low && dx > 0.02 && tr.clicks[(rb % 2) * 16 + s] && chance(0.8)) this.click(t + rnd(0, 0.01), dx);
+      /* the beat: slow, lazy, half asleep. a boom, a snare on two and four thrown into the echo, hats dragging behind */
+      const dx = ss(0.35, 0.6, x), ts = t + (s % 2 ? tr.swing * sd : 0);
+      if (!inHold && low && dx > 0.02 && tr.kpat[(rb % 2) * 16 + s]) this.boom(t, dx);
+      if (!inHold && low && dx > 0.02 && (s === 4 || s === 12) && !tr.noSnare.has(rb % 8)) this.snare(ts + tr.lag * sd, dx);
+      if (low && dx > 0.02 && !tr.hatsOff.has(Math.floor(rb / 8)) && (s % 2 === 0 ? chance(0.9) : chance(tr.ghost))) this.hat(ts, tr.hatLevel * dx * (s % 4 === 2 ? 1 : 0.55) * rnd(0.6, 1), tr.hatDecay, tr.hatTone);
       const vel = tr.stab[rb % 2][s];
-      if (vel > 0 && x > 0.3 && chance(0.8)) this.stab(t, vel * ss(0.3, 0.6, x), this.sh || 0, tr, k);
-      if (s === 0 && rb % tr.pingBars === 0 && chance(0.85)) this.ping(t + rnd(0, sd * 8), tr);
-      if (chance(0.025 * (1 - 0.5 * x))) this.bubble(t + rnd(0, sd), tr);
-    }
-    /* sonar: a pure tone that falls a little as it fades, into the long echo */
-    ping(t, tr) {
-      const o = ac.createOscillator(), gn = ac.createGain(), f = mtof(tr.base + 36 + pick([0, 7, 12]));
-      o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.94, t + 1.2);
-      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.07, t + 0.004); gn.gain.setTargetAtTime(0, t + 0.01, 0.35);
-      o.connect(gn); gn.connect(this.chordBus); { const r = this.g(0.6); gn.connect(r); r.connect(this.revIn); } o.start(t); o.stop(t + 2.5);
-      events.push({ t, kind: 'stab', vel: 0.5 });
-    }
-    /* a bubble: a sine that rises fast, gone in a breath */
-    bubble(t, tr) {
-      const o = ac.createOscillator(), gn = ac.createGain(), f0 = rnd(250, 600);
-      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * rnd(2.5, 4), t + rnd(0.03, 0.07));
-      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.035, t + 0.004); gn.gain.setTargetAtTime(0, t + 0.02, 0.02);
-      o.connect(gn); gn.connect(this.drum); { const r = this.g(0.5); gn.connect(r); r.connect(this.revIn); } o.start(t); o.stop(t + 0.3);
-    }
-    /* metal under water: a short resonant knock */
-    click(t, lv) {
-      const src = ac.createBufferSource(); src.buffer = noiseBuf; const bp = this.bq('bandpass', rnd(900, 2600), 18), gn = ac.createGain();
-      gn.gain.setValueAtTime(0.35 * lv, t); gn.gain.exponentialRampToValueAtTime(0.0005, t + 0.08);
-      src.connect(bp); bp.connect(gn); gn.connect(this.drum); { const d = this.g(0.35); gn.connect(d); d.connect(this.delaySend); } src.start(t, Math.random() * 1.5, 0.1);
+      if (vel > 0 && x > 0.4 && chance(0.75)) this.stab(ts, vel * ss(0.4, 0.7, x), this.sh || 0, tr, k);
+      /* the pedal: one low reed held under the chord, swelling in on the bar */
+      if (!inHold && low && bx > 0.02 && s === 0 && rb % tr.pedalBars === 0) this.pedal(t, sd * 16 * tr.pedalBars, tr, bx);
     }
 
     boom(t, lv) {
       const o = ac.createOscillator(), gn = ac.createGain(), lp = this.bq('lowpass', 200, 0.7);
-      o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.09);
-      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.55 * lv, t + 0.01); gn.gain.setTargetAtTime(0, t + 0.06, 0.13);
+      o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+      gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.5 * lv, t + 0.008); gn.gain.setTargetAtTime(0, t + 0.05, 0.15);
       o.connect(lp); lp.connect(gn); gn.connect(this.drum); o.start(t); o.stop(t + 1);
       this.duck.gain.setTargetAtTime(1 - 0.45 * lv, t, 0.008); this.duck.gain.setTargetAtTime(1, t + 0.06, 0.3);
       if (bed) { bed.gain.setTargetAtTime(1 - 0.4 * lv, t, 0.008); bed.gain.setTargetAtTime(1, t + 0.06, 0.2); }
@@ -571,14 +549,12 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       cut: rnd(280, 800), envAmt: rnd(700, 3200), q: rnd(2, 8),
       decay: long ? rnd(0.45, 0.9) : rnd(0.09, 0.3), fDecay: long ? rnd(0.25, 0.6) : rnd(0.06, 0.25),
       p1: rnd(6, 11), p2: rnd(15, 24), ph: rnd(0, 6.28), drive: rnd(2.5, 7), grit: rnd(0.15, 0.5), warble: rnd(0.6, 1.6),
-      delaySteps: pick([3, 3, 3, 2, 6]), fb: rnd(0.5, 0.64), fbPeriod: rnd(9, 17), fbTone: rnd(700, 1500),
+      delaySteps: pick([3, 3, 3, 2, 6]), fb: rnd(0.36, 0.52), fbPeriod: rnd(9, 17), fbTone: rnd(1400, 3200),
       delaySend: rnd(0.4, 0.75), revSend: rnd(0.2, 0.45),
       kickTune: rnd(45, 52), kickDecay: rnd(0.26, 0.42), pump: rnd(0.07, 0.13),
       bassSteps: pick(BASS_PATTERNS), bassCut: rnd(170, 320), bassLen: rnd(1.1, 1.9),
       openHat: chance(0.8), hatMask: new Array(16).fill(0).map(() => (chance(0.5) ? rnd(0.3, 0.9) : 0)),
       hatLevel: rnd(0.05, 0.09), hatDecay: rnd(0.025, 0.06), hatTone: rnd(3500, 5500), clap: chance(0.45),
-      pingBars: pick([2, 4, 4, 8]),
-      clicks: (() => { const c = new Array(32).fill(0); for (const k of pick([[3, 11, 19, 30], [6, 14, 22, 27], [7, 10, 23, 26], [1, 13, 17, 29]])) c[k] = 1; return c; })(),
       celeste: rnd(3, 14), reed: Math.floor(RNG() * 3), trem: chance(0.45) ? rnd(0.05, 0.14) : 0, tremRate: rnd(4, 6.5),
       invs: pick([[0, 0, 1, 0], [0, 1, 0, -1], [0, -1], [0, 0, 0, 1, 0, -1]]),
       regs: Array.from({ length: 4 }, () => [pick([0, 0, 0.6, 1]), pick([0, 0, 0.5, 1])]), swing: rnd(0.16, 0.3), lag: rnd(0.02, 0.12), ghost: rnd(0.05, 0.25),
@@ -767,7 +743,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const wall = Date.now() / 1000, now = ac.currentTime;
     K = Math.floor(wall / TIDE); t0 = now - (wall - K * TIDE);
     barRng = stream(mix32(K, 1)); RNG = barRng;
-    baseBpm = rnd(124, 130); cur = 0; step = 0; trackNo = 0; serial = 0; nextTime = t0; x = autoTide(0);
+    baseBpm = rnd(72, 80); cur = 0; step = 0; trackNo = 0; serial = 0; nextTime = t0; x = autoTide(0);
     decks = [new Deck(0), new Deck(1)]; held = null;
     dry = true; while (nextTime < now + 0.12) advance(); dry = false;
     const sd = 60 / bpmNow / 4, bar = Math.floor((step - 1) / 16), c = decks[cur], other = decks[1 - cur];
@@ -814,7 +790,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     if (!('mediaSession' in navigator)) return;
     try {
       if (on) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: 'cloroformio', artist: 'a submerged breathing dub' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: 'cloroformio', artist: 'a slow breathing lo-fi dub' });
         navigator.mediaSession.setActionHandler('play', () => { if (!playing) start(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (playing) stop(); });
         navigator.mediaSession.setActionHandler('stop', () => { if (playing) stop(); });
@@ -858,15 +834,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     mix = ac.createGain(); mix.gain.value = 0.85;
     /* the lungs: everything the decks play passes here. a breath closes them, holds, and throws them open */
     lung = ac.createGain(); lungF = ac.createBiquadFilter(); lungF.type = 'lowpass'; lungF.frequency.value = 18000; lungF.Q.value = 0.5;
-    /* under water: a low-pass that the pressure moves slowly up and down, with a little resonance, and a short delay
-       swaying in time, a flanger that makes everything liquid */
-    const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; wf.Q.value = 3.5;
-    { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.031; og.gain.value = 550; o.connect(og); og.connect(wf.frequency); o.start(); }
-    { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.11; og.gain.value = 160; o.connect(og); og.connect(wf.frequency); o.start(); }
-    const fl = ac.createDelay(0.05); fl.delayTime.value = 0.006; { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.09; og.gain.value = 0.004; o.connect(og); og.connect(fl.delayTime); o.start(); }
-    const flg = ac.createGain(); flg.gain.value = 0.55; const flfb = ac.createGain(); flfb.gain.value = 0.45; fl.connect(flfb); flfb.connect(fl);
-    lung.connect(lungF); lungF.connect(wf); wf.connect(mix); wf.connect(fl); fl.connect(flg); flg.connect(mix);
-    waterF = wf;
+    lung.connect(lungF); lungF.connect(mix);
     wash = ac.createConvolver(); wash.buffer = makeImpulse(4); { const wg = ac.createGain(); wg.gain.value = 0.5; wash.connect(wg); wg.connect(mix); }
     /* master tape: wow and flutter, saturation, a duller top, a little head bump */
     const td = ac.createDelay(0.2); td.delayTime.value = 0.03;
