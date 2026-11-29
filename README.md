@@ -18,7 +18,7 @@ Now and then the music holds its breath: it closes, hangs in the dark for a few 
 
 ## Look
 
-Space, made only of stars, and the music at the controls. A ship flies on its own through an endless field of dust, past planets with rings, spiral galaxies, nebulae and gates shaped like the flower of life. Every eight bars the music picks something out there and turns toward it; the kick is thrust; when the music holds its breath the ship all but stops and perspective turns inside out, and when it breathes out it jumps somewhere else. When the music stumbles, a comet crosses the sky.
+You are inside it. A labyrinth that never ends, the two interlocking halves of a gyroid, its walls lit only by your own lamp, veins of light running through them. You drift down its channels; the kick thickens the walls and makes the veins flare, the chords light them; when the music holds its breath the walls thin away and the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
 
 ## Sibling of
 

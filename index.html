@@ -20,7 +20,7 @@ body{color:var(--ink);font-family:var(--font);font-weight:400;font-size:16px;lin
   padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-block:16px 28px}
 .wrap{max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:20px;position:relative;z-index:1;min-height:calc(100vh - 44px);min-height:calc(100dvh - 44px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 .cap,.foot{text-shadow:0 0 10px var(--bg),0 0 3px var(--bg)}
-#dial{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block}
+#gl,#dial{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;display:block}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 
 header{display:flex;justify-content:space-between;align-items:baseline}
@@ -63,7 +63,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
 </head>
 <body>
 
-<canvas id="dial" aria-hidden="true"></canvas>
+<canvas id="gl" aria-hidden="true"></canvas><canvas id="dial" aria-hidden="true"></canvas>
 <div class="wrap">
   <header>
     <div class="titleblock">
@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v5</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v6</span></span></footer>
 </div>
 
 <script>
@@ -921,6 +921,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     W = window.innerWidth; H = window.innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (GLW) GLW.size(W, H);
     if (!playing) draw();
   }
   /* the station clock: which tide is on air and how far into it we are. it runs whether or not anyone is listening */
@@ -946,6 +947,68 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     });
     sb.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; sb.setAttribute('aria-expanded', open ? 'true' : 'false'); });
   }
+  /* ---------- the drawing: no objects, no pictures of things. a fragment shader looks through a fog of light folded
+     into gyroids, minimal surfaces that divide space into two endless interlocking labyrinths, warped by slow currents.
+     we drift through them; they glow where the eye passes close, in the four colours of the 808. the kick brightens and
+     thickens them; the chords light them; holding the breath they thin into dust while the eye widens; breathing out
+     they flash; a stumble makes the picture slip ---------- */
+  const GLW = (() => {
+    const c = $('gl'), gl = c.getContext('webgl', { antialias: false, premultipliedAlpha: false }) || c.getContext('experimental-webgl');
+    if (!gl) return null;
+    const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }';
+    const fs = `precision highp float;
+uniform vec2 R; uniform float T, K, S, B, V, W2, H2, X, Z;
+vec3 pal(float t){ vec3 a = vec3(1.0,0.16,0.08), b = vec3(1.0,0.45,0.0), c = vec3(1.0,0.8,0.0), d = vec3(1.0,0.91,0.69);
+  t = fract(t) * 4.0; return t < 1.0 ? mix(a,b,t) : t < 2.0 ? mix(b,c,t-1.0) : t < 3.0 ? mix(c,d,t-2.0) : mix(d,a,t-3.0); }
+float gyr(vec3 p){ return dot(sin(p), cos(p.yzx)); }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c,-s,s,c); }
+float map(vec3 p){ p /= 2.4; vec3 q = p + 0.15 * sin(p.yzx * 0.45 + T * 0.04); return (abs(gyr(q)) - (0.14 + 0.06 * K) * (1.0 - 0.7 * V)) * 0.5 * 2.4; }
+vec3 nrm(vec3 p){ vec2 e = vec2(0.01, 0.0); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * R) / R.y;
+  uv.x += H2 * 0.04 * sign(sin(uv.y * 30.0 + T * 40.0));
+  /* we drift down the channels of an endless labyrinth, our own lamp lighting the walls */
+  vec3 ro = vec3(3.77 + 0.25 * sin(T * 0.031), 0.25 * sin(T * 0.023), Z * 2.4);
+  vec3 rd = normalize(vec3(uv * (0.9 + 1.1 * V), 1.0));
+  rd.xy *= rot(T * 0.02 + 0.5 * sin(T * 0.011));
+  rd.xz *= rot(0.1 * sin(T * 0.017)); rd.yz *= rot(0.08 * sin(T * 0.013));
+  float t = 0.02; int it = 0; bool hit = false;
+  for (int i = 0; i < 100; i++) { float d = map(ro + rd * t); if (d < 0.0015 * t) { hit = true; break; } t += d; it = i; if (t > 70.0) break; }
+  vec3 col = vec3(0.0);
+  if (hit) {
+    vec3 p = ro + rd * t, n = nrm(p);
+    float dif = max(dot(n, -rd), 0.0), rimL = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+    float ao = 1.0 - float(it) / 100.0;
+    vec3 base = pal(p.z * 0.015 + 0.15 * sin(p.x * 0.3) + X * 0.2);
+    /* veins of light running in the walls, where a second, finer labyrinth crosses them */
+    float v = abs(gyr(p * 1.4 + vec3(0.0, 0.0, T * 0.2)));
+    vec3 vein = pal(p.z * 0.015 + 0.5) * smoothstep(0.12, 0.0, v) * (0.5 + 1.6 * K + 1.2 * B);
+    col = base * (0.1 + 1.3 * dif * dif) * ao + base * rimL * 0.5 + vein * 1.3;
+    col *= exp(-t * 0.045);
+  }
+  col *= 1.0 + 2.0 * W2;
+  col = col / (1.0 + col); col = pow(col, vec3(0.9));
+  float n2 = fract(sin(dot(gl_FragCoord.xy + fract(T) * 100.0, vec2(12.9898, 78.233))) * 43758.5453);
+  col += (n2 - 0.5) * 0.035;
+  vec2 vu = gl_FragCoord.xy / R - 0.5; col *= 1.0 - 0.8 * dot(vu, vu);
+  gl_FragColor = vec4(max(col, 0.0), 1.0);
+}`;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(o)); return null; } return o; };
+    const v = sh(gl.VERTEX_SHADER, vs), f = sh(gl.FRAGMENT_SHADER, fs); if (!v || !f) return null;
+    const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const U = {}; ['R', 'T', 'K', 'S', 'B', 'V', 'W2', 'H2', 'X', 'Z'].forEach(n => U[n] = gl.getUniformLocation(pr, n));
+    /* drawn at half resolution: the glow is soft anyway, and it keeps phones cool */
+    const size = (w, h) => { const sc = 0.5 * Math.min(window.devicePixelRatio || 1, 2); c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc)); gl.viewport(0, 0, c.width, c.height); };
+    const frame = (T, z) => {
+      gl.uniform2f(U.R, c.width, c.height); gl.uniform1f(U.T, T); gl.uniform1f(U.K, kickP); gl.uniform1f(U.S, snareP); gl.uniform1f(U.B, stabG);
+      gl.uniform1f(U.V, rev); gl.uniform1f(U.W2, warp); gl.uniform1f(U.H2, hic); gl.uniform1f(U.X, xv); gl.uniform1f(U.Z, z);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    return { size, frame };
+  })();
   /* ---------- the drawing: a world that cannot be. a hypercube turns through four dimensions; inside it there is a
      smaller one, and inside that another, with the flower of life and metatron's cube between them, forever. the camera
      falls toward the middle and never gets there, and the floor keeps turning under it. when the music holds its
@@ -966,7 +1029,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   const MET = HEX.concat(HEX.slice(1).map(([a, b]) => [2 * a, 2 * b]));
   let stabG = 0, snareP = 0, rev = 0, revT = 0, hic = 0, travel = 0, brood = [], glyphs = [], bloom = 0.6, SPR = null, SKY = null;
   /* the ship, the things out there, the dust of stars, the comets */
-  let VIVC = {}, SHIP = null, OBJ = [], DUST = null, COMETS = [], warp = 0, legs = 0;
+  let gz = 0, VIVC = {}, SHIP = null, OBJ = [], DUST = null, COMETS = [], warp = 0, legs = 0;
   const FIB = Array.from({ length: 280 }, (_, k) => { const y = 1 - 2 * (k + 0.5) / 280, r = Math.sqrt(1 - y * y), a = k * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
   /* the dome: the plane of heptagons, three to a corner, that only fits in curved space, seen in the poincare disk.
      every edge is an arc; the tiles shrink toward the rim forever. built once, by reflecting the first heptagon across
@@ -1074,7 +1137,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     if (!still) travel += dt * (0.035 + 0.05 * xv + 0.12 * kickP);
     const T = time, K = 0.42, lev = Math.floor(travel), fr = travel - lev, grow = Math.pow(K, -fr);
 
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); if (!GLW) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
     /* the colours: every line one of the four, all of them turning over in time, light added to light */
     const hue0 = (T * 9 + travel * 40) % 360, sat = 100, lum = 50 + 6 * stabG;
     /* the 808: red, orange, yellow, cream. a hue on the wheel picks one of the four */
@@ -1172,50 +1235,8 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     }
       return v3;
     };
-    /* ---- space ---- */
-    const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-    const R3 = SHIP.r, U3 = SHIP.u, F3 = SHIP.d;
-    /* dust: stars all around, an endless box of them that we fly through. at speed they stretch into trails */
-    if (!DUST) DUST = Array.from({ length: 700 }, () => [Math.random() * 70, Math.random() * 70, Math.random() * 70, Math.floor(Math.random() * 4), 0.4 + Math.random() * 0.9]);
-    const trail = clamp((spd - 1.5) / 6, 0, 1);
-    DUST.forEach(([sx, sy, sz, ci, br], k) => {
-      const p = [cam[0] + ((sx - cam[0]) % 70 + 105) % 70 - 35, cam[1] + ((sy - cam[1]) % 70 + 105) % 70 - 35, cam[2] + ((sz - cam[2]) % 70 + 105) % 70 - 35];
-      at(p, 3.2 * br, PAL[ci], br, k, 3.5);
-      if (trail > 0.02) for (let m = 1; m <= 4; m++) at(add(p, F3, -m * spd * 0.06), 1.3 * br, PAL[ci], 0.5 * br * trail * (1 - m / 5), k, 2.5);
-    });
-    /* what is out there: planets, galaxies, nebulae, and gates in the shape of the flower of life. more of it at high tide */
-    OBJ = OBJ.filter(o => { const v = [o.p[0] - cam[0], o.p[1] - cam[1], o.p[2] - cam[2]]; return v[0] * F3[0] + v[1] * F3[1] + v[2] * F3[2] > -o.R * 2 - 4 && Math.hypot(...v) < 160; });
-    const want = 3 + Math.round(4 * xv);
-    while (OBJ.length < want) OBJ.push(spawn());
-    for (const o of OBJ) {
-      const age = clamp((clock - o.born) / 3, 0, 1);
-      if (o.t === 'planet') {
-        const sp = T * o.spin, cs = Math.cos(sp), sn = Math.sin(sp), ct = Math.cos(o.tilt), st = Math.sin(o.tilt), toCam = [cam[0] - o.p[0], cam[1] - o.p[1], cam[2] - o.p[2]], tl = Math.hypot(...toCam);
-        FIB.forEach(([px, py, pz], k) => {
-          const x1 = px * cs - pz * sn, z1 = px * sn + pz * cs, y2 = py * ct - z1 * st, z2 = py * st + z1 * ct;
-          const facing = (x1 * toCam[0] + y2 * toCam[1] + z2 * toCam[2]) / tl; if (facing < -0.1) return;
-          at([o.p[0] + x1 * o.R, o.p[1] + y2 * o.R, o.p[2] + z2 * o.R], 2.2, PAL[(Math.floor((py + 1) * o.bands) + o.c) % 4], age * (0.55 + 0.6 * Math.max(0, facing)), k + o.seed);
-        });
-        if (o.ring) for (let k = 0; k < 150; k++) { const a = TAU * k / 150 + T * 0.05, rr = o.R * (o.ring + 0.35 * ((k * 7) % 5) / 5);
-          const x1 = Math.cos(a) * rr, z1 = Math.sin(a) * rr, y2 = -z1 * Math.sin(o.tilt + 0.3), z2 = z1 * Math.cos(o.tilt + 0.3);
-          at([o.p[0] + x1, o.p[1] + y2, o.p[2] + z2], 1.2 + 1.5 * snareP, k % 3 ? AMBER : INK, age * (0.5 + 0.5 * snareP), k); }
-      } else if (o.t === 'gal') {
-        const sp = T * 0.02 + o.seed, cs = Math.cos(sp), sn = Math.sin(sp), ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
-        o.pts.forEach(([a, b, ci], k) => { const x1 = a * cs - b * sn, z1 = a * sn + b * cs;
-          at([o.p[0] + x1 * o.R, o.p[1] - z1 * st * o.R, o.p[2] + z1 * ct * o.R], 1.2, PAL[ci], age * 0.75, k, 4); });
-      } else if (o.t === 'neb') {
-        o.pts.forEach(([a, b, c, ci, r], k) => at([o.p[0] + a, o.p[1] + b, o.p[2] + c], r, PAL[ci], age * (0.12 + 0.1 * stabG), k, 90));
-      } else if (o.t === 'gate') {
-        const sp = T * 0.25 * o.dir, cs = Math.cos(sp), sn = Math.sin(sp), sc = o.R / 3 * bloom;
-        const P2 = (a, b) => { const x1 = (a * cs - b * sn) * sc, y1 = (a * sn + b * cs) * sc; return [o.p[0] + o.r[0] * x1 + o.u[0] * y1, o.p[1] + o.r[1] * x1 + o.u[1] * y1, o.p[2] + o.r[2] * x1 + o.u[2] * y1]; };
-        FLOWER.forEach(([fx0, fy0, ring], ci) => { for (let k = 0; k < 24; k++) { const u = TAU * k / 24 + ci * 0.37; at(P2(fx0 + Math.cos(u), fy0 + Math.sin(u)), 1.8 + 1.2 * stabG, PAL[ring % 4], age * (0.7 + 0.3 * stabG), k + ci * 31); } });
-        for (let k = 0; k < 72; k++) { const u = TAU * k / 72; at(P2(3 * Math.cos(u), 3 * Math.sin(u)), 2, AMBER, age * (0.7 + 0.3 * snareP), k * 7); }
-      }
-    }
-    /* comets: when the music stumbles one crosses the sky */
-    COMETS = COMETS.filter(c => clock - c.born < 6);
-    for (const c of COMETS) { const t = clock - c.born, h = add(c.p, c.v, t);
-      for (let m = 0; m < 22; m++) at(add(h, c.v, -m * 0.09), 3.2 - m * 0.12, m < 3 ? INK : m < 9 ? AMBER : m < 15 ? NIGHT : WINE, (1 - m / 22) * clamp(1 - t / 6, 0, 1), m, 10); }
+    /* the picture is drawn by the shader below, on its own canvas; this canvas only keeps the glyphs */
+    if (GLW) { gz += dt * (0.25 + 0.7 * xv + 0.5 * kickP) * (1 - 0.9 * rev) + dt * 6 * warp; GLW.frame(T, gz); }
     /* the glyphs: they come when the music stumbles, change into one another, and go */
     glyphs = glyphs.filter(q => clock - q.born < 4);
     g.lineCap = 'round';
