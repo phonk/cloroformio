@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v10</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v11</span></span></footer>
 </div>
 
 <script>
@@ -132,7 +132,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     [1, 0, 0, 0, 0, 0, .6, 0, .8, 0, 0, 0, 0, 0, .5, 0]
   ];
 
-  let ether = null, deep = null;
+  let ether = null, deep = null, waterF = null;
   let ac = null, mix, master, bed, noiseBuf, crackleBuf, irBuf, lung, lungF, wash, reed, REEDS, freezeIn = null;
   let decks = [], cur = 0, curL = 96, curT = 16, trackNo = 0;
   let step = 0, nextTime = 0, baseBpm = 114, t0 = 0, bpmNow = 114;
@@ -327,6 +327,17 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       this.subGain = g(0.1); this.subBase = 0.1;
       this.sub.connect(this.subGain); this.sub2.connect(s2); s2.connect(this.subGain); this.subGain.connect(slp); slp.connect(this.subBus);
       this.sub.start(t); this.sub2.start(t); this.live.push(this.sub, this.sub2);
+      /* the bass of the low tide: a slow dub line of its own, phrases of long notes that slide into each other, with
+         rests between them, and a second phrase that answers the first. drawn from its own stream, so nothing else moves */
+      this.bl = withRng(stream(mix32(K, 9900 + this.serial)), () => {
+        const DEG = [0, 0, 0, 7, 7, 3, 10, 5, 12, -2, -5], mk = () => { const p = new Array(32).fill(null); let i = pick([0, 0, 2, 4]);
+          while (i < 32) { const len = pick([2, 3, 4, 4, 6, 6, 8]); p[i] = { d: pick(DEG), len, glide: chance(0.35) }; i += len + pick([0, 0, 1, 2, 2, 4, 6]); }
+          p[0] = p[0] || { d: 0, len: pick([4, 6, 8]), glide: false }; return p; };
+        return { A: mk(), B: mk(), cut: rnd(160, 320), tri: rnd(0.15, 0.4) };
+      });
+      { const o = ac.createOscillator(), o2 = ac.createOscillator(), og2 = g(this.bl.tri), lp = bq('lowpass', this.bl.cut, 1.2);
+        o2.type = 'triangle'; this.blEnv = g(0); o.connect(this.blEnv); o2.connect(og2); og2.connect(this.blEnv); this.blEnv.connect(lp); lp.connect(this.subBus);
+        this.blO = [o, o2]; o.start(t); o2.start(t); this.live.push(o, o2); }
       if (tr.wind) {
         const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
         const bp = bq('bandpass', tr.windF, 1.5), wg = g(tr.wind * 0.6);
@@ -426,7 +437,9 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       const low = bar >= this.kickFrom && bar < this.kickUntil && !tr.breaks.has(rb);
       const hx = ss(0.45, 0.75, x), bx = ss(0.35, 0.65, x), px = 1 - ss(0.4, 0.62, x);
       /* low tide: the sub barely pulses. high tide: a heart, soft, lub and dub on each half bar */
-      if (!inHold && low && px > 0.02 && s % 2 === 0) { const v = tr.subPat[((rb % 2) * 16 + s) / 2]; if (v > 0) this.pulse(t, v * px, tr); }
+      const blx = 1 - ss(0.35, 0.6, x);
+      if (!inHold && low && px > 0.02 && s % 2 === 0) { const v = tr.subPat[((rb % 2) * 16 + s) / 2]; if (v > 0) this.pulse(t, v * px * (1 - 0.6 * blx), tr); }
+      if (!dry && !inHold && blx > 0.02 && this.bl && this.bn !== null) { const ph = (Math.floor(rb / 2) % 4 === 3) ? this.bl.B : this.bl.A, ev = ph[(rb % 2) * 16 + s]; if (ev) this.bassNote(t, ev, sd, blx); }
       /* the beat: slow, lazy, half asleep. a boom, a snare on two and four thrown into the echo, hats dragging behind */
       const dx = ss(0.35, 0.6, x), ts = t + (s % 2 ? tr.swing * sd : 0);
       if (!inHold && low && dx > 0.02 && tr.kpat[(rb % 2) * 16 + s]) this.boom(t, dx);
@@ -479,6 +492,13 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
         gn.gain.setValueAtTime(0.05, tk); gn.gain.exponentialRampToValueAtTime(0.0005, tk + 0.03);
         src.connect(bp); bp.connect(gn); gn.connect(this.drum); src.start(tk, Math.random() * 1.5, 0.05);
       }
+    }
+    bassNote(t, ev, sd, lv) {
+      const f = mtof(this.bn + ev.d), g = this.blEnv.gain, end = t + ev.len * sd * 0.92;
+      this.blO.forEach((o, i) => { const ff = f * (i ? 1 : 1);
+        if (ev.glide) o.frequency.setTargetAtTime(ff, t, 0.09); else { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(ff * 1.015, t); o.frequency.setTargetAtTime(ff, t, 0.04); } });
+      if (!ev.glide) { g.setTargetAtTime(0.3 * lv, t, 0.025); } else g.setTargetAtTime(0.27 * lv, t, 0.06);
+      g.setTargetAtTime(0, end, 0.12);
     }
     pulse(t, vel, tr) {
       const gn = this.subGain.gain;
@@ -766,6 +786,8 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   function deepBar(bar, t, barDur) {
     const D = deep, tr = (decks.find(d => d.track) || {}).track, base = tr ? tr.base : 38;
     D.level.gain.setTargetAtTime(lerp(0.7, 0.4, ss(0.3, 0.8, x)), t, 3);
+    /* deeper at low tide, nearer the surface as it rises */
+    if (waterF) waterF.frequency.setTargetAtTime(lerp(750, 1500, ss(0.3, 0.9, x)), t, 4);
     if (chance(lerp(0.32, 0.14, x))) ping(t + rnd(0, barDur * 0.7), base);
     if (chance(0.16)) { const n = 2 + Math.floor(RNG() * 7), t1 = t + rnd(0, barDur * 0.6); for (let i = 0; i < n; i++) bubble(t1 + rnd(0, 1.4) * (i / n)); }
     if (chance(lerp(0.06, 0.02, x))) call(t + rnd(0, barDur * 0.5), base, rnd(4, 9));
@@ -934,7 +956,17 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     mix = ac.createGain(); mix.gain.value = 0.85;
     /* the lungs: everything the decks play passes here. a breath closes them, holds, and throws them open */
     lung = ac.createGain(); lungF = ac.createBiquadFilter(); lungF.type = 'lowpass'; lungF.frequency.value = 18000; lungF.Q.value = 0.5;
-    lung.connect(lungF); lungF.connect(mix);
+    /* under water: the whole of the music heard through it. a low-pass the pressure moves slowly up and down, a
+       little resonant, and a short delay swaying in time, a flanger that makes everything liquid. the radio and the
+       deep stay outside it, as if heard from the boat */
+    const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 900; wf.Q.value = 3.2;
+    { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.031; og.gain.value = 380; o.connect(og); og.connect(wf.frequency); o.start(); }
+    { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.11; og.gain.value = 120; o.connect(og); og.connect(wf.frequency); o.start(); }
+    const fl = ac.createDelay(0.05); fl.delayTime.value = 0.006; { const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = 0.09; og.gain.value = 0.004; o.connect(og); og.connect(fl.delayTime); o.start(); }
+    const flg = ac.createGain(); flg.gain.value = 0.55; const flfb = ac.createGain(); flfb.gain.value = 0.45; fl.connect(flfb); flfb.connect(fl);
+    const wgain = ac.createGain(); wgain.gain.value = 1.15;
+    lung.connect(lungF); lungF.connect(wf); wf.connect(wgain); wgain.connect(mix); wf.connect(fl); fl.connect(flg); flg.connect(mix);
+    waterF = wf;
     { freezeIn = ac.createGain(); freezeIn.gain.value = 0; const cv = ac.createConvolver(); cv.normalize = false; cv.buffer = makeFreezeIR(9);
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.4;
       const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
