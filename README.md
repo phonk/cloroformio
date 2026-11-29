@@ -12,7 +12,7 @@ A radio with one programme: a sleepy dub of reeds and slow beats that now and th
 
 Tap the page to tune in, tap again to tune out. Under *sound* there are volume and three bands, remembered on your device.
 
-At low tide there is only a harmonium: two reeds a few cents apart, breathing on a bellows, its stops drawn in and out, its chords moving slowly. As the tide rises a lazy beat comes in, a soft boom, a dusty snare thrown into the echo, hats dragging behind, and the reeds turn into dub chords lost in the delay.
+At low tide there is only a harmonium: two reeds a few cents apart, breathing on a bellows, its stops drawn in and out, its chords moving slowly. As the tide rises a lazy beat comes in, a soft boom, a dusty snare thrown into the echo, hats dragging behind, and the reeds turn into dub chords lost in the delay. Each track gives the harmonium its own colour, a vowel each voice sings differently, a resonance sweeping on its own clock, or thin and all edge; and as the tide rises the held chord breaks into grains, each voice only sounding in fragments, fewer and fewer.
 
 Now and then the music holds its breath: it closes, hangs in the dark for a few seconds, and lets everything go at once in a wash of bright air. Sometimes it stumbles instead, the last notes of a bar landing together on the next downbeat while the echoes sag. Underneath it all a shortwave receiver is left on between stations: a floor of noise, drifting whistles, a telegram in morse, a voice too far away to understand.
 
@@ -20,7 +20,7 @@ The deep is under it too: a hydrophone dropped over the side, the slow rumble of
 
 ## Look
 
-You are under water. You drift low over a sea floor of long dunes and ripples combed by the current, the light from far above falling on them in moving caustics, shafts of it swaying down, motes of marine snow sinking past at three depths. The kick and the chords make the caustics flare; when the music holds its breath the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution, in the four colours of the 808.
+You are under water. You drift low over a sea floor of long dunes and ripples combed by the current, the light from far above falling on them in moving caustics, shafts of it swaying down, motes of marine snow sinking past at three depths. The water is night blue and the light from above is cold; the only warm colours are living ones, pink and amber, lit by the music in the caustics and in a few of the motes. When the music holds its breath the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution.
 
 ## Sibling of
 
