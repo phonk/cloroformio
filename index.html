@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v2</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v3</span></span></footer>
 </div>
 
 <script>
@@ -959,6 +959,9 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const rest = [0, 1, 2, 3].filter(k => k !== i && k !== j);
     for (let c = 0; c < 4; c++) { const b = (c & 1 ? 1 << rest[0] : 0) | (c & 2 ? 1 << rest[1] : 0); TFA.push({ q: [b, b | 1 << i, b | 1 << i | 1 << j, b | 1 << j], k: i * 4 + j }); }
   }
+  /* the flower of life: the centre, the six around it, the twelve around those (six at distance two, six between) */
+  const FLOWER = [[0, 0, 0]];
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; FLOWER.push([Math.cos(a), Math.sin(a), 1]); FLOWER.push([2 * Math.cos(a), 2 * Math.sin(a), 2]); FLOWER.push([Math.sqrt(3) * Math.cos(a + Math.PI / 6), Math.sqrt(3) * Math.sin(a + Math.PI / 6), 3]); }
   const HEX = [[0, 0]]; for (let k = 0; k < 6; k++) HEX.push([Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
   const MET = HEX.concat(HEX.slice(1).map(([a, b]) => [2 * a, 2 * b]));
   let stabG = 0, snareP = 0, rev = 0, revT = 0, hic = 0, travel = 0, brood = [], glyphs = [], bloom = 0.6, SPR = null, SKY = null;
@@ -1023,10 +1026,9 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
         else if (e.kind === 'pulse') snareP = Math.max(snareP, e.vel);
         else if (e.kind === 'stab') stabG = Math.min(1, stabG + 0.5 * e.vel);
         else if (e.kind === 'inhale') revT = 1;
-        else if (e.kind === 'breath') { revT = 0; stabG = 1; snareP = 1; bloom = 1.25; bud(Math.floor(travel), 3 + Math.floor(brood.length / 3)); }
+        else if (e.kind === 'breath') { revT = 0; stabG = 1; snareP = 1; bloom = 1.25; }
         else if (e.kind === 'hiccup') { hic = 1; if (glyphs.length < 12) for (let k = 0, n = 1 + Math.floor(Math.random() * 2); k < n; k++) glyphs.push({ x: 0.1 + 0.8 * Math.random(), y: 0.15 + 0.6 * Math.random(), a: glyphOf(), b: glyphOf(), born: clock, sz: 14 + 22 * Math.random(), col: Math.floor(Math.random() * 4) }); }
         else if (e.kind === 'bar') {
-          if (e.rel % 2 === 0) bud(Math.floor(travel), 1);
           vis = e;
           $('nowA').textContent = e.key;
           $('nowB').textContent = 'track ' + e.track + ', bar ' + (e.rel + 1) + ' of ' + e.L + ' at ' + Math.round(e.bpm) + ' bpm';
@@ -1136,49 +1138,19 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
       SKY.forEach(([px, py, pz, ci, ph, br]) => { const z = project(RD * (px * cy0 - pz * sy0), RD * py, RD * (px * sy0 + pz * cy0)); if (z < NEAR) return;
         star(P[0], P[1], clamp(9 * br / z, 0.9, 3.4), PAL[ci], (0.45 + 0.2 * stabG) * br * (0.55 + 0.45 * Math.sin(T * 1.7 + ph))); });
     }
-    /* the chrysanthemum: rings of petals turning against each other. it opens wide when the music breathes out, and
-       folds when it holds its breath */
+    /* the flower of life, alone, made of stars: nineteen circles of the same size, each centred where others cross,
+       inside one great circle. it turns slowly in its own tilted plane, swells with the bellows and the kick, opens wide
+       when the music breathes out and folds toward its seed when it holds its breath */
     {
-      bloom += ((rev > 0.3 ? 0.25 : 0.6 + 0.25 * xv) - bloom) * Math.min(1, dt * 0.8);
-      const R0 = Math.min(W, H) * 0.5;
-      for (let r = 1; r <= 6; r++) {
-        const n = 6 + 4 * r, rad = R0 * r / 6 * (0.55 + 0.45 * bloom), len = R0 / 6 * (0.9 + 1.4 * bloom), wid = Math.PI / n * (0.6 + 0.3 * bloom);
-        const sp = (r % 2 ? 1 : -1) * (0.05 + 0.012 * r) * T + r * 0.3;
-        const hc = PAL[r % 4], al = (0.4 + 0.25 * stabG) * (1 - r / 10);
-        for (let k = 0; k < n; k++) {
-          const a = sp + TAU * k / n, m = rad + len * 0.55;
-          /* a star at the tip of each petal */
-          star(cx + Math.cos(a) * (rad + len), cy + Math.sin(a) * (rad + len), 1.6, hc, al * (0.6 + 0.4 * Math.sin(T * 2 + k * 1.3 + r)));
-        }
-      }
-    }
-    /* the levels, from the one we are passing through to the smallest we can still see */
-    const ghost = hic > 0.05 ? [0, hic * 0.04] : null;
-    for (let L = 3; L >= -1; L--) {
-      const n = lev + L, s = grow * Math.pow(K, L), id = n * 0.731;
-      const fade = clamp(1.15 - 0.25 * L, 0, 1) * (L === -1 ? clamp(1 - fr * 1.4, 0, 1) : 1);
-      if (fade <= 0.01) continue;
-      const v3 = tess([0, 0, 0], s, id, fade);
-      if (ghost) v3.forEach((p, k) => at([p[0] + ghost[1], p[1], p[2]], 2.4, WINE, 0.5 * fade * hic, k));
-      /* the flower of life, in a plane of its own: the centres of its circles and the points where they cross */
-      const t1 = 0.9 + id * 0.8 + T * 0.03, t2 = id * 1.7 - T * 0.02, fs = 0.42 * s;
-      MET.concat(HEX.slice(1).map(([a, b]) => [Math.cos(Math.atan2(b, a) + Math.PI / 6) * 1.732, Math.sin(Math.atan2(b, a) + Math.PI / 6) * 1.732]))
-        .forEach(([a, b], k) => at(plane(a, b, fs, t1, t2), 2 + 1.6 * stabG, hsl(hue0 + 120 + n * 47 + k * 9), (0.5 + 0.4 * stabG) * fade, k + n));
-      /* metatron's cube on every other level: its thirteen points, which flare with the snare */
-      if (n % 2 === 0) {
-        const mp = MET.map(([a, b]) => plane(a, b, 0.5 * s, -t1 * 0.7, t2 + 1.2));
-        mp.forEach((p, k) => at(p, 1.8 + 2 * snareP, hsl(hue0 + 240 + k * 23), (0.4 + 0.5 * snareP) * fade, k * 3 + n));
-      }
-    }
-    /* the brood: hypercubes the hypercube has given birth to. each one buds from its parent, slides away along its own
-       direction as the two pull apart, drifts and turns, and fades after a while; they fall with the level they were born in */
-    brood = brood.filter(c => clock - c.born < 45);
-    for (const c of brood) {
-      const s = grow * Math.pow(K, c.n - lev); if (s > 6 || s < 0.004) continue;
-      const age = clock - c.born, e = 1 - Math.pow(1 - Math.min(1, age / 3.5), 3);
-      const px = (c.from[0] + c.dir[0] * c.dist * e) * s, py = (c.from[1] + c.dir[1] * c.dist * e) * s, pz = (c.from[2] + c.dir[2] * c.dist * e) * s;
-      c.at = [c.from[0] + c.dir[0] * c.dist * e, c.from[1] + c.dir[1] * c.dist * e, c.from[2] + c.dir[2] * c.dist * e];
-      tess([px, py, pz], s * c.size, c.id, Math.min(1, age / 1.5) * clamp((45 - age) / 12, 0, 1) * 0.9);
+      bloom += ((rev > 0.3 ? 0.35 : 0.85 + 0.15 * xv) - bloom) * Math.min(1, dt * 0.8);
+      const sc = 0.36 * bloom * (1 + 0.03 * Math.sin(T * 0.5) + 0.06 * kickP), t1 = 0.25 + 0.25 * Math.sin(T * 0.023), t2 = 0.45 * Math.sin(T * 0.031) - 0.5 * Math.sin(T * 0.031 + 0.4), spin = T * 0.04;
+      const cs = Math.cos(spin), sn = Math.sin(spin), P2 = (a, b) => plane(a * cs - b * sn, a * sn + b * cs, sc, t1, t2);
+      FLOWER.forEach(([fx0, fy0, ring], ci) => {
+        const col = PAL[ring % 4], n = 30;
+        for (let k = 0; k < n; k++) { const u = TAU * k / n + ci * 0.37; at(P2(fx0 + Math.cos(u), fy0 + Math.sin(u)), 1.7 + 1.2 * stabG, col, 0.7 + 0.3 * stabG, k + ci * 31); }
+        at(P2(fx0, fy0), 2.6 + 2 * kickP, PAL[(ring + 1) % 4], 0.9, ci);
+      });
+      for (let k = 0; k < 72; k++) { const u = TAU * k / 72; at(P2(3 * Math.cos(u), 3 * Math.sin(u)), 1.6, AMBER, 0.6 + 0.3 * snareP, k * 7); }
     }
     /* the glyphs: they come when the music stumbles, change into one another, and go */
     glyphs = glyphs.filter(q => clock - q.born < 4);
