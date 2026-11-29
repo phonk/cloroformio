@@ -22,7 +22,7 @@ The deep is under it too: a hydrophone dropped over the side, the slow rumble of
 
 ## Look
 
-You are under water. You drift low over a sea floor of long dunes and ripples combed by the current, the light from far above falling on them in moving caustics, shafts of it swaying down, motes of marine snow sinking past at three depths. The water is night blue and the light from above is cold; the only warm colours are living ones, pink and amber, lit by the music in the caustics and in a few of the motes. When the music holds its breath the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution.
+You are under water. You drift low over a sea floor of dunes, sand ripples combed by the current and stones half buried in it. The light from the surface falls on it as a moving net of caustics, split slightly into colours as real light is, and through the water in shafts; the water eats the red first, then the green, so what is far away fades into deep blue, lighter toward the surface. Motes of marine snow sink past at three depths. The only warm colours are living ones, pink and amber, lit by the music. When the music holds its breath the eye widens, and when it breathes out everything flashes. Drawn by a fragment shader at half resolution.
 
 ## Sibling of
 
