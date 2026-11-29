@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v3</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v4</span></span></footer>
 </div>
 
 <script>
@@ -965,6 +965,9 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   const HEX = [[0, 0]]; for (let k = 0; k < 6; k++) HEX.push([Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
   const MET = HEX.concat(HEX.slice(1).map(([a, b]) => [2 * a, 2 * b]));
   let stabG = 0, snareP = 0, rev = 0, revT = 0, hic = 0, travel = 0, brood = [], glyphs = [], bloom = 0.6, SPR = null, SKY = null;
+  /* the ship, the things out there, the dust of stars, the comets */
+  let VIVC = {}, SHIP = null, OBJ = [], DUST = null, COMETS = [], warp = 0, legs = 0;
+  const FIB = Array.from({ length: 280 }, (_, k) => { const y = 1 - 2 * (k + 0.5) / 280, r = Math.sqrt(1 - y * y), a = k * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
   /* the dome: the plane of heptagons, three to a corner, that only fits in curved space, seen in the poincare disk.
      every edge is an arc; the tiles shrink toward the rim forever. built once, by reflecting the first heptagon across
      its sides, and those across theirs */
@@ -1000,6 +1003,34 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   const glyphOf = () => { const pts = [], st = []; for (let k = 0; k < 9; k++) pts.push([(k % 3) - 1, Math.floor(k / 3) - 1]);
     const n = 3 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) { const a = Math.floor(Math.random() * 9); let b = Math.floor(Math.random() * 9); if (b === a) b = (a + 4) % 9; st.push([pts[a], pts[b]]); } return st; };
   /* a birth: from the hypercube of the nearest level, or from one of its children, a smaller copy buds off */
+  /* something new out there, ahead of the ship and a little to the side */
+  function spawn() {
+    const d = SHIP.d, r = SHIP.r, u = SHIP.u, wt = [['planet', 3], ['gal', 1 + 2 * (1 - x)], ['neb', 2], ['gate', 1 + 2 * x]];
+    let pick2 = Math.random() * wt.reduce((a, b) => a + b[1], 0), t = 'planet'; for (const [n, w] of wt) { if ((pick2 -= w) < 0) { t = n; break; } }
+    if (t === 'gal' && OBJ.filter(o => o.t === 'gal').length >= 2) t = 'neb';
+    const far = t === 'gal' ? 90 + Math.random() * 30 : 40 + Math.random() * 40, side = t === 'gate' ? 4 : t === 'gal' ? 45 : 18;
+    const p = [0, 1, 2].map(i => SHIP.p[i] + d[i] * far + r[i] * (Math.random() * 2 - 1) * side + u[i] * (Math.random() * 2 - 1) * side * 0.6);
+    const o = { t, p, born: clock, seed: Math.random() * 100, c: Math.floor(Math.random() * 4) };
+    if (t === 'planet') Object.assign(o, { R: 1.5 + Math.random() * 3.5, spin: 0.05 + Math.random() * 0.15, tilt: Math.random() * 1.2 - 0.6, bands: 2 + Math.floor(Math.random() * 4), ring: Math.random() < 0.5 ? 1.6 + Math.random() * 0.6 : 0 });
+    if (t === 'gal') { const arms = 2 + Math.floor(Math.random() * 3); Object.assign(o, { R: 14 + Math.random() * 8, tilt: 0.4 + Math.random() * 0.9, pts: Array.from({ length: 650 }, () => {
+      const rr = Math.pow(Math.random(), 0.7), a = Math.floor(Math.random() * arms) * TAU / arms + rr * 5 + (Math.random() - 0.5) * 0.5 * (1 - rr * 0.5);
+      return [Math.cos(a) * rr, Math.sin(a) * rr, rr < 0.15 ? 3 : rr < 0.4 ? 2 : rr < 0.7 ? 1 : 0]; }) }); }
+    if (t === 'neb') Object.assign(o, { R: 8, pts: Array.from({ length: 34 }, () => [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 16, Math.random() < 0.6 ? 0 : 1, 8 + Math.random() * 14]) });
+    if (t === 'gate') Object.assign(o, { R: 5, r: r.slice(), u: u.slice(), dir: Math.random() < 0.5 ? -1 : 1 });
+    return o;
+  }
+  /* the music picks where to go: the nearest gate ahead to fly through, or a planet to pass close by, or just away */
+  function steer() {
+    const ahead = OBJ.filter(o => { const v = o.p.map((c, i) => c - SHIP.p[i]); return v[0] * SHIP.d[0] + v[1] * SHIP.d[1] + v[2] * SHIP.d[2] > 15 && o.t !== 'gal' && o.t !== 'neb'; });
+    let aim;
+    if (ahead.length) { const o = ahead[Math.floor(Math.random() * ahead.length)]; aim = o.t === 'planet' ? o.p.map((c, i) => c + SHIP.r[i] * o.R * 2.6 * (Math.random() < 0.5 ? -1 : 1)) : o.p; }
+    else aim = SHIP.p.map((c, i) => c + SHIP.d[i] * 50 + SHIP.r[i] * (Math.random() * 2 - 1) * 30 + SHIP.u[i] * (Math.random() * 2 - 1) * 12);
+    const v = aim.map((c, i) => c - SHIP.p[i]); v[1] *= 0.5; const l = Math.hypot(...v) || 1; SHIP.tgt = v.map(c => c / l);
+  }
+  function comet() {
+    const sd = Math.random() < 0.5 ? -1 : 1, p = [0, 1, 2].map(i => SHIP.p[i] + SHIP.d[i] * (20 + Math.random() * 15) + SHIP.r[i] * 14 * sd + SHIP.u[i] * (Math.random() * 10 - 3));
+    COMETS.push({ p, v: [0, 1, 2].map(i => -SHIP.r[i] * 7 * sd + SHIP.u[i] * (Math.random() - 0.6) * 2), born: clock });
+  }
   function bud(lev, many) {
     for (let k = 0; k < many; k++) {
       if (brood.length >= 14) brood.shift();
@@ -1026,9 +1057,10 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
         else if (e.kind === 'pulse') snareP = Math.max(snareP, e.vel);
         else if (e.kind === 'stab') stabG = Math.min(1, stabG + 0.5 * e.vel);
         else if (e.kind === 'inhale') revT = 1;
-        else if (e.kind === 'breath') { revT = 0; stabG = 1; snareP = 1; bloom = 1.25; }
-        else if (e.kind === 'hiccup') { hic = 1; if (glyphs.length < 12) for (let k = 0, n = 1 + Math.floor(Math.random() * 2); k < n; k++) glyphs.push({ x: 0.1 + 0.8 * Math.random(), y: 0.15 + 0.6 * Math.random(), a: glyphOf(), b: glyphOf(), born: clock, sz: 14 + 22 * Math.random(), col: Math.floor(Math.random() * 4) }); }
+        else if (e.kind === 'breath') { revT = 0; stabG = 1; snareP = 1; bloom = 1.25; warp = 1; OBJ = OBJ.filter(o => o.t === 'gal'); }
+        else if (e.kind === 'hiccup') { hic = 1; if (SHIP) comet(); if (glyphs.length < 12) for (let k = 0, n = 1 + Math.floor(Math.random() * 2); k < n; k++) glyphs.push({ x: 0.1 + 0.8 * Math.random(), y: 0.15 + 0.6 * Math.random(), a: glyphOf(), b: glyphOf(), born: clock, sz: 14 + 22 * Math.random(), col: Math.floor(Math.random() * 4) }); }
         else if (e.kind === 'bar') {
+          if (SHIP && e.rel % 8 === 0) steer();
           vis = e;
           $('nowA').textContent = e.key;
           $('nowB').textContent = 'track ' + e.track + ', bar ' + (e.rel + 1) + ' of ' + e.L + ' at ' + Math.round(e.bpm) + ' bpm';
@@ -1049,15 +1081,23 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const PAL = [WINE, NIGHT, AMBER, INK], hsl = h => PAL[Math.floor((((h % 360) + 360) % 360) / 90)];
     g.globalCompositeOperation = 'lighter';
 
-    /* the camera: always looking at the middle, wandering around it, and the up of the world slowly rolling */
-    const D = 1.9, yaw = 0.55 * Math.sin(T * 0.031) + 0.25 * Math.sin(T * 0.013 + 1), pitch = 0.4 * Math.sin(T * 0.023 + 2);
-    const cam = [D * Math.sin(yaw) * Math.cos(pitch), D * Math.sin(pitch), -D * Math.cos(yaw) * Math.cos(pitch)];
-    let fx = -cam[0], fy = -cam[1], fz = -cam[2]; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
-    const roll = T * 0.02 + 0.6 * Math.sin(T * 0.017);
+    /* the ship. it flies on its own, but the music is at the controls: every eight bars it picks something out there
+       and turns toward it; the kick is thrust; holding the breath it all but stops, and breathing out it jumps */
+    if (!SHIP) SHIP = { p: [0, 0, 0], d: [0, 0, 1], tgt: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0] };
+    const spd = (0.35 + 1.1 * xv + 0.6 * kickP) * (1 - 0.92 * rev) + 16 * warp;
+    warp *= Math.pow(0.3, dt);
+    if (!still) {
+      const k = Math.min(1, dt * 0.22), d = SHIP.d.map((v, i) => v + (SHIP.tgt[i] - v) * k), l = Math.hypot(...d) || 1;
+      SHIP.d = d.map(v => v / l); for (let i = 0; i < 3; i++) SHIP.p[i] += SHIP.d[i] * spd * dt * 2.2;
+    }
+    const D = 8, cam = SHIP.p;
+    let fx = SHIP.d[0], fy = SHIP.d[1], fz = SHIP.d[2];
+    const roll = T * 0.015 + 0.4 * Math.sin(T * 0.019);
     let ux0 = Math.sin(roll), uy0 = Math.cos(roll), uz0 = 0;
     let rx = uy0 * fz - uz0 * fy, ry = uz0 * fx - ux0 * fz, rz = ux0 * fy - uy0 * fx; const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
     const ux = fy * rz - fz * ry, uy = fz * rx - fx * rz, uz = fx * ry - fy * rx;
-    const F = Math.min(W, H) * 0.95, cx = W / 2, cy = H / 2, NEAR = 0.05, Z0 = D, wk = F / 700;
+    SHIP.r = [rx, ry, rz]; SHIP.u = [ux, uy, uz];
+    const F = Math.min(W, H) * 0.85, cx = W / 2, cy = H / 2, NEAR = 0.05, Z0 = D, wk = F / 700;
     const P = [0, 0, 0];
     /* perspective, and its inverse: at rev 1 the depth that counts is turned around the distance of the middle */
     const project = (px, py, pz) => {
@@ -1070,12 +1110,14 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     /* no lines at all: only stars, where the lines would meet. each one a soft point of light with a white heart,
        drawn from a small picture made once per colour */
     /* the same four colours of the 808, pushed to full saturation, with only a small white heart so the colour carries */
-    if (!SPR) { SPR = {}; const VIV = { [WINE]: '#ff2414', [NIGHT]: '#ff7300', [AMBER]: '#ffcc00', [INK]: '#ffe9b0' };
+    if (!SPR) { SPR = {}; const VIV = { [WINE]: '#ff2414', [NIGHT]: '#ff7300', [AMBER]: '#ffcc00', [INK]: '#ffe9b0' }; VIVC = VIV;
       for (const c of [WINE, NIGHT, AMBER, INK]) { const v = VIV[c], cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const x2 = cv2.getContext('2d');
       const gr = x2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.07, '#fff'); gr.addColorStop(0.16, v); gr.addColorStop(0.45, v + 'aa'); gr.addColorStop(0.7, v + '33'); gr.addColorStop(1, v + '00');
       x2.fillStyle = gr; x2.fillRect(0, 0, 64, 64); SPR[c] = cv2; } }
-    const star = (x, y, r, col, al) => { g.globalAlpha = Math.min(1, al * 1.6); const R = r * 3.4; g.drawImage(SPR[col] || SPR[INK], x - R, y - R, 2 * R, 2 * R); };
-    const at = (p, r, col, al, k) => { const z = project(p[0], p[1], p[2]); if (z < NEAR) return; star(P[0], P[1], clamp(r * 1.3 * wk / z, 0.9, 16), col, al * Math.min(1, (z - NEAR) / 0.3) * (0.7 + 0.3 * Math.sin(T * 2.1 + k * 1.93))); };
+    const star = (x, y, r, col, al) => { if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return; g.globalAlpha = Math.min(1, al * 1.6);
+      if (r < 1.3) { g.fillStyle = VIVC[col] || col; g.fillRect(x - r, y - r, 2 * r, 2 * r); return; }
+      const R = r * 3.4; g.drawImage(SPR[col] || SPR[INK], x - R, y - R, 2 * R, 2 * R); };
+    const at = (p, r, col, al, k, mx) => { const z = project(p[0], p[1], p[2]); if (z < NEAR || z > 110) return; star(P[0], P[1], clamp(r * 1.3 * wk / z, 0.85, mx || 16), col, al * Math.min(1, (z - NEAR) / 0.3, (110 - z) / 40) * (0.7 + 0.3 * Math.sin(T * 2.1 + k * 1.93))); };
     /* what was a line is now a row of stars along it, as many as its length on the screen allows */
     let twk = 0;
     const segC = (a, b, colr, w, alpha, gap) => {
@@ -1130,28 +1172,50 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     }
       return v3;
     };
-    /* the dome: we are inside a sphere tiled with heptagons that only fit in curved space, turning slowly about us.
-       it breathes with the music and draws away in the apnea. its stars are scattered at random, as in a real sky */
-    {
-      const RD = 5.2 * (1 + 0.02 * Math.sin(T * 0.4) + 0.03 * kickP) * (1 + 0.35 * rev), ry = T * 0.012, cy0 = Math.cos(ry), sy0 = Math.sin(ry);
-      if (!SKY) { SKY = []; for (let k = 0; k < 700; k++) { const u = 2 * Math.random() - 1, ph = Math.random() * TAU, r = Math.sqrt(1 - u * u); SKY.push([r * Math.cos(ph), u, r * Math.sin(ph), Math.floor(Math.random() * 4), Math.random() * 100, 0.4 + Math.random() * 0.9]); } }
-      SKY.forEach(([px, py, pz, ci, ph, br]) => { const z = project(RD * (px * cy0 - pz * sy0), RD * py, RD * (px * sy0 + pz * cy0)); if (z < NEAR) return;
-        star(P[0], P[1], clamp(9 * br / z, 0.9, 3.4), PAL[ci], (0.45 + 0.2 * stabG) * br * (0.55 + 0.45 * Math.sin(T * 1.7 + ph))); });
+    /* ---- space ---- */
+    const add = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+    const R3 = SHIP.r, U3 = SHIP.u, F3 = SHIP.d;
+    /* dust: stars all around, an endless box of them that we fly through. at speed they stretch into trails */
+    if (!DUST) DUST = Array.from({ length: 700 }, () => [Math.random() * 70, Math.random() * 70, Math.random() * 70, Math.floor(Math.random() * 4), 0.4 + Math.random() * 0.9]);
+    const trail = clamp((spd - 1.5) / 6, 0, 1);
+    DUST.forEach(([sx, sy, sz, ci, br], k) => {
+      const p = [cam[0] + ((sx - cam[0]) % 70 + 105) % 70 - 35, cam[1] + ((sy - cam[1]) % 70 + 105) % 70 - 35, cam[2] + ((sz - cam[2]) % 70 + 105) % 70 - 35];
+      at(p, 3.2 * br, PAL[ci], br, k, 3.5);
+      if (trail > 0.02) for (let m = 1; m <= 4; m++) at(add(p, F3, -m * spd * 0.06), 1.3 * br, PAL[ci], 0.5 * br * trail * (1 - m / 5), k, 2.5);
+    });
+    /* what is out there: planets, galaxies, nebulae, and gates in the shape of the flower of life. more of it at high tide */
+    OBJ = OBJ.filter(o => { const v = [o.p[0] - cam[0], o.p[1] - cam[1], o.p[2] - cam[2]]; return v[0] * F3[0] + v[1] * F3[1] + v[2] * F3[2] > -o.R * 2 - 4 && Math.hypot(...v) < 160; });
+    const want = 3 + Math.round(4 * xv);
+    while (OBJ.length < want) OBJ.push(spawn());
+    for (const o of OBJ) {
+      const age = clamp((clock - o.born) / 3, 0, 1);
+      if (o.t === 'planet') {
+        const sp = T * o.spin, cs = Math.cos(sp), sn = Math.sin(sp), ct = Math.cos(o.tilt), st = Math.sin(o.tilt), toCam = [cam[0] - o.p[0], cam[1] - o.p[1], cam[2] - o.p[2]], tl = Math.hypot(...toCam);
+        FIB.forEach(([px, py, pz], k) => {
+          const x1 = px * cs - pz * sn, z1 = px * sn + pz * cs, y2 = py * ct - z1 * st, z2 = py * st + z1 * ct;
+          const facing = (x1 * toCam[0] + y2 * toCam[1] + z2 * toCam[2]) / tl; if (facing < -0.1) return;
+          at([o.p[0] + x1 * o.R, o.p[1] + y2 * o.R, o.p[2] + z2 * o.R], 2.2, PAL[(Math.floor((py + 1) * o.bands) + o.c) % 4], age * (0.55 + 0.6 * Math.max(0, facing)), k + o.seed);
+        });
+        if (o.ring) for (let k = 0; k < 150; k++) { const a = TAU * k / 150 + T * 0.05, rr = o.R * (o.ring + 0.35 * ((k * 7) % 5) / 5);
+          const x1 = Math.cos(a) * rr, z1 = Math.sin(a) * rr, y2 = -z1 * Math.sin(o.tilt + 0.3), z2 = z1 * Math.cos(o.tilt + 0.3);
+          at([o.p[0] + x1, o.p[1] + y2, o.p[2] + z2], 1.2 + 1.5 * snareP, k % 3 ? AMBER : INK, age * (0.5 + 0.5 * snareP), k); }
+      } else if (o.t === 'gal') {
+        const sp = T * 0.02 + o.seed, cs = Math.cos(sp), sn = Math.sin(sp), ct = Math.cos(o.tilt), st = Math.sin(o.tilt);
+        o.pts.forEach(([a, b, ci], k) => { const x1 = a * cs - b * sn, z1 = a * sn + b * cs;
+          at([o.p[0] + x1 * o.R, o.p[1] - z1 * st * o.R, o.p[2] + z1 * ct * o.R], 1.2, PAL[ci], age * 0.75, k, 4); });
+      } else if (o.t === 'neb') {
+        o.pts.forEach(([a, b, c, ci, r], k) => at([o.p[0] + a, o.p[1] + b, o.p[2] + c], r, PAL[ci], age * (0.12 + 0.1 * stabG), k, 90));
+      } else if (o.t === 'gate') {
+        const sp = T * 0.25 * o.dir, cs = Math.cos(sp), sn = Math.sin(sp), sc = o.R / 3 * bloom;
+        const P2 = (a, b) => { const x1 = (a * cs - b * sn) * sc, y1 = (a * sn + b * cs) * sc; return [o.p[0] + o.r[0] * x1 + o.u[0] * y1, o.p[1] + o.r[1] * x1 + o.u[1] * y1, o.p[2] + o.r[2] * x1 + o.u[2] * y1]; };
+        FLOWER.forEach(([fx0, fy0, ring], ci) => { for (let k = 0; k < 24; k++) { const u = TAU * k / 24 + ci * 0.37; at(P2(fx0 + Math.cos(u), fy0 + Math.sin(u)), 1.8 + 1.2 * stabG, PAL[ring % 4], age * (0.7 + 0.3 * stabG), k + ci * 31); } });
+        for (let k = 0; k < 72; k++) { const u = TAU * k / 72; at(P2(3 * Math.cos(u), 3 * Math.sin(u)), 2, AMBER, age * (0.7 + 0.3 * snareP), k * 7); }
+      }
     }
-    /* the flower of life, alone, made of stars: nineteen circles of the same size, each centred where others cross,
-       inside one great circle. it turns slowly in its own tilted plane, swells with the bellows and the kick, opens wide
-       when the music breathes out and folds toward its seed when it holds its breath */
-    {
-      bloom += ((rev > 0.3 ? 0.35 : 0.85 + 0.15 * xv) - bloom) * Math.min(1, dt * 0.8);
-      const sc = 0.36 * bloom * (1 + 0.03 * Math.sin(T * 0.5) + 0.06 * kickP), t1 = 0.25 + 0.25 * Math.sin(T * 0.023), t2 = 0.45 * Math.sin(T * 0.031) - 0.5 * Math.sin(T * 0.031 + 0.4), spin = T * 0.04;
-      const cs = Math.cos(spin), sn = Math.sin(spin), P2 = (a, b) => plane(a * cs - b * sn, a * sn + b * cs, sc, t1, t2);
-      FLOWER.forEach(([fx0, fy0, ring], ci) => {
-        const col = PAL[ring % 4], n = 30;
-        for (let k = 0; k < n; k++) { const u = TAU * k / n + ci * 0.37; at(P2(fx0 + Math.cos(u), fy0 + Math.sin(u)), 1.7 + 1.2 * stabG, col, 0.7 + 0.3 * stabG, k + ci * 31); }
-        at(P2(fx0, fy0), 2.6 + 2 * kickP, PAL[(ring + 1) % 4], 0.9, ci);
-      });
-      for (let k = 0; k < 72; k++) { const u = TAU * k / 72; at(P2(3 * Math.cos(u), 3 * Math.sin(u)), 1.6, AMBER, 0.6 + 0.3 * snareP, k * 7); }
-    }
+    /* comets: when the music stumbles one crosses the sky */
+    COMETS = COMETS.filter(c => clock - c.born < 6);
+    for (const c of COMETS) { const t = clock - c.born, h = add(c.p, c.v, t);
+      for (let m = 0; m < 22; m++) at(add(h, c.v, -m * 0.09), 3.2 - m * 0.12, m < 3 ? INK : m < 9 ? AMBER : m < 15 ? NIGHT : WINE, (1 - m / 22) * clamp(1 - t / 6, 0, 1), m, 10); }
     /* the glyphs: they come when the music stumbles, change into one another, and go */
     glyphs = glyphs.filter(q => clock - q.born < 4);
     g.lineCap = 'round';

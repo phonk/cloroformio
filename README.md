@@ -18,7 +18,7 @@ Now and then the music holds its breath: it closes, hangs in the dark for a few 
 
 ## Look
 
-A sky of stars. In the middle a hypercube turns in four dimensions, only its corners lit, with a smaller one inside it and another inside that, and the flower of life and metatron's cube between them. The camera falls toward the centre and never arrives; the cube gives birth to smaller copies; when the music holds its breath, perspective turns inside out.
+Space, made only of stars, and the music at the controls. A ship flies on its own through an endless field of dust, past planets with rings, spiral galaxies, nebulae and gates shaped like the flower of life. Every eight bars the music picks something out there and turns toward it; the kick is thrust; when the music holds its breath the ship all but stops and perspective turns inside out, and when it breathes out it jumps somewhere else. When the music stumbles, a comet crosses the sky.
 
 ## Sibling of
 
