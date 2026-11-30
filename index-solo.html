@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="cloroformio: a radio with one programme, a sleepy lo-fi dub of reeds and slow beats that holds its breath, the same for everyone who tunes in.">
+<meta name="description" content="fugu: a radio with one programme, a sleepy lo-fi dub of reeds and slow beats that holds its breath, the same for everyone who tunes in.">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>cloroformio</title>
+<title>fugu</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500&display=swap">
 <style>
 /* Layout: one quiet column of words over a full-screen drawing. There is nothing to set: the whole middle of the page tunes in and out. Top right, the number of the tide on air and how far into its half hour it is, the same on every screen. The drawing is a tide gauge: a bright line of water that stands where the tide is, and under it the lines the music has left, sinking. */
@@ -67,7 +67,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
 <div class="wrap">
   <header>
     <div class="titleblock">
-      <h1>cloroformio</h1>
+      <h1>fugu</h1>
       <span class="tag">a slow breathing lo-fi dub</span>
     </div>
     <div class="side">
@@ -94,7 +94,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     <label>mid <input type="range" id="sMid" min="-9" max="9" step="0.5" value="0"></label>
     <label>high <input type="range" id="sHigh" min="-9" max="9" step="0.5" value="0"></label>
   </div>
-  <footer class="foot"><a href="https://github.com/phonk/cloroformio">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v14</span></span></footer>
+  <footer class="foot"><a href="https://github.com/phonk/fugu">source on github</a><span aria-hidden="true">·</span><a href="https://phonk.github.io/" target="_blank" rel="noopener">phonk</a><span aria-hidden="true">·</span><span class="nb"><a href="https://alessandrobonino.com/" target="_blank" rel="noopener">alessandro bonino</a><span aria-hidden="true">·</span><span id="ver" title="Version of this page">v15</span></span></footer>
 </div>
 
 <script>
@@ -140,7 +140,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
   let eqLow = null, eqMid = null, eqHigh = null, vol = null;
   /* the sound panel remembers its settings on this device */
   const SOUND = { vol: 1, low: 0, mid: 0, high: 0 };
-  try { Object.assign(SOUND, JSON.parse(localStorage.getItem('cloroformio.sound') || '{}')); } catch (e) {}
+  try { Object.assign(SOUND, JSON.parse(localStorage.getItem('fugu.sound') || localStorage.getItem('cloroformio.sound') || '{}')); } catch (e) {}
   function applySound(now) {
     if (!ac || !vol) return;
     const t = ac.currentTime, set = (p, v) => now ? p.setValueAtTime(v, t) : p.setTargetAtTime(v, t, 0.05);
@@ -883,7 +883,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     heardAt = t;
     for (const m of [5, 15, 30]) if (heardFor >= m * 60 && !heardSent.has(m)) {
       heardSent.add(m);
-      try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'cloroformio-listened-' + m + '-min', title: 'cloroformio: listened ' + m + ' minutes', event: true }); } catch (e) {}
+      try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'fugu-listened-' + m + '-min', title: 'fugu: listened ' + m + ' minutes', event: true }); } catch (e) {}
     }
   }
   function tick() {
@@ -913,7 +913,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     if (!('mediaSession' in navigator)) return;
     try {
       if (on) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: 'cloroformio', artist: 'a slow breathing lo-fi dub' });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: 'fugu', artist: 'a slow breathing lo-fi dub' });
         navigator.mediaSession.setActionHandler('play', () => { if (!playing) start(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (playing) stop(); });
         navigator.mediaSession.setActionHandler('stop', () => { if (playing) stop(); });
@@ -1086,7 +1086,7 @@ h1{font-weight:300;font-size:1.5rem;letter-spacing:-.01em;margin:0}
     const map = { sVol: 'vol', sLow: 'low', sMid: 'mid', sHigh: 'high' };
     Object.entries(map).forEach(([id, k]) => {
       const el = $(id); el.value = SOUND[k];
-      el.addEventListener('input', () => { SOUND[k] = +el.value; applySound(false); try { localStorage.setItem('cloroformio.sound', JSON.stringify(SOUND)); } catch (e) {} });
+      el.addEventListener('input', () => { SOUND[k] = +el.value; applySound(false); try { localStorage.setItem('fugu.sound', JSON.stringify(SOUND)); } catch (e) {} });
       el.addEventListener('dblclick', () => { el.value = k === 'vol' ? 1 : 0; el.dispatchEvent(new Event('input')); });
     });
     sb.addEventListener('click', () => { const open = panel.hidden; panel.hidden = !open; sb.setAttribute('aria-expanded', open ? 'true' : 'false'); });

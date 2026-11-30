@@ -1,12 +1,12 @@
-# cloroformio
+# fugu
 
 *a slow breathing lo-fi dub*
 
 A radio with one programme: a sleepy dub of reeds and slow beats that now and then breathes. It is always on air, and whoever tunes in, anywhere, hears the same bar at the same moment, the same breaths, the same stumbles. There is no stream and no server: everything is synthesized in real time, in your browser. One HTML file, no samples, no dependencies, no install.
 
-**▶ Tune in: [phonk.github.io/cloroformio](https://phonk.github.io/cloroformio/)**
+**▶ Tune in: [phonk.github.io/fugu](https://phonk.github.io/fugu/)**
 
-![cloroformio](screenshot.png)
+![fugu](screenshot.png)
 
 ## Listen
 
@@ -27,3 +27,5 @@ You are under water. You drift low over a sea floor of dunes, sand ripples combe
 ## Sibling of
 
 [etere](https://phonk.github.io/etere/) and [spritz](https://phonk.github.io/spritz/), made with the same machinery: the same broadcast for everyone, the same tides.
+
+Formerly called *cloroformio*.
